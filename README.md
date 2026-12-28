@@ -46,7 +46,8 @@ The [Analogizer](https://github.com/RndMnkIII/Analogizer) adapter adds analog vi
 Settings are read from `Assets/analogizer/common/analogizer.bin`, written by the Analogizer
 configuration tool. It selects the video output, the SNAC controller, which player each pad drives and
 whether the Pocket screen is blanked. SNAC pads replace the Pocket's pads 1 and 2. The PS/2 mouse works as
-a 1351. PSX and N64 pads are not supported.
+a 1351. PSX and N64 pads come in a separate pad group (bitstreams of their own), not yet tested: that group has no
+PS/2, DB15, NES, SNES or PC Engine.
 
 The VGA output keeps the C64's refresh rate: about 50 Hz on a PAL machine, which many VGA monitors reject,
 and about 60 Hz on NTSC.

@@ -48,7 +48,8 @@ El adaptador [Analogizer](https://github.com/RndMnkIII/Analogizer) añade vídeo
 La configuración se lee de `Assets/analogizer/common/analogizer.bin`, que genera la herramienta de
 configuración de Analogizer. Elige la salida de vídeo, el mando SNAC, qué jugador controla cada mando y
 si se apaga la pantalla de la Pocket. Los mandos SNAC sustituyen a los mandos 1 y 2 de la Pocket. El
-ratón PS/2 funciona como un 1351. Los mandos de PSX y N64 no están admitidos.
+ratón PS/2 funciona como un 1351. Los mandos de PSX y N64 van en un grupo aparte (bitstreams propios), aún sin probar: ese grupo no incluye
+PS/2, DB15, NES, SNES ni PC Engine.
 
 La salida VGA mantiene la frecuencia de refresco del C64: unos 50 Hz en una máquina PAL, que muchos
 monitores VGA rechazan, y unos 60 Hz en NTSC.

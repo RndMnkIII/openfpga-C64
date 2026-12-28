@@ -10,3 +10,8 @@ set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) debounce.v
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) ps2_mouse.sv]
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) yc_out_legacy.sv]
 set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) scandoubler_basic.v]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) psx_n64/analogizer_snac.sv]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) psx_n64/analogizer_psx.sv]
+set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) psx_n64/dualshock_controller.v]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) psx_n64/analogizer_n64.sv]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) psx_n64/analogizer_sync.sv]

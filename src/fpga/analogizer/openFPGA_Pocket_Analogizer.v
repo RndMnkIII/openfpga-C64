@@ -239,6 +239,27 @@ assign analogizer_osd_out        = analogizer_osd_out2;
     wire CART_PIN31_IN ;
     wire CART_PIN31_DIR ;
 
+`ifdef SNAC_PSX_N64
+	// Pad group B: PSX (digital and analog, codes 0x10-0x13) and N64 (0x15).
+	// SNAC hub of the Analogizer modular framework; nothing else is included.
+	analogizer_snac #(.CLK_HZ(MASTER_CLK_FREQ), .EN_PSX(1'b1), .EN_N64(1'b1), .N64_PADS(2)) snac
+	(
+		.clk(i_clk), .rst(i_rst_apf), .ena(1'b1), .cont_type(snac_game_cont_type),
+		.p1_key(p1_btn_state), .p2_key(p2_btn_state), .p3_key(p3_btn_state), .p4_key(p4_btn_state), .p5_key(),
+		.p1_joy(p1_joy_state), .p2_joy(p2_joy_state), .p3_joy(), .p4_joy(),
+		.has_sticks(), .stick_is_n64(),
+		.kbd_code_new(o_ps2_code_new), .kbd_code(o_ps2_code),
+		.mouse_valid(o_mouse_valid), .mouse_btn(o_mouse_btn), .mouse_dx(o_mouse_dx),
+		.mouse_dy(o_mouse_dy), .mouse_dz(o_mouse_dz), .mouse_ready(o_mouse_ready),
+		.gun_ena(1'b0), .gun_poll_tgl(1'b0), .gun_seen(), .gun_done_tgl(), .gun_ok(), .gun_upd1(),
+		.gun_upd2(), .gun_ok2(), .gun_btn(), .gun_x(), .gun_y(), .gun_btn2(), .gun_x2(), .gun_y2(),
+		.clk_vo(video_clk), .dac_de(1'b0), .sms_release_bk1(), .sms_th(),
+		.bk0_in(CART_BK0_IN), .bk1_in(2'b00), .pin30_in(CART_PIN30_IN), .pin31_in(CART_PIN31_IN),
+		.bk0_dir(CART_BK0_DIR), .bk0_out(CART_BK0_OUT), .bk1_out(CART_BK1_OUT_P76),
+		.pin30_dir(CART_PIN30_DIR), .pin30_out(CART_PIN30_OUT),
+		.pin31_dir(CART_PIN31_DIR), .pin31_out(CART_PIN31_OUT)
+	);
+`else
 	openFPGA_Pocket_Analogizer_SNAC #(.MASTER_CLK_FREQ(MASTER_CLK_FREQ)) snac
 	(
 		.i_clk(i_clk),
@@ -277,6 +298,7 @@ assign analogizer_osd_out        = analogizer_osd_out2;
 		.o_mouse_dz   (o_mouse_dz),
 		.o_mouse_ready(o_mouse_ready)
 	);
+`endif
 
 //---------------------------------------------------------------------
 // Fix video

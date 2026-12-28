@@ -636,6 +636,9 @@ synch_3 #(.WIDTH(16)) s_c4t(cont4_trig, cont4_trig_s, clk_sys);
 // on-screen keyboard work with them. Assignment (analogizer.bin): 0 SNAC P1 -> P1,
 // 1 P1 -> P2, 2 P1/P2 -> P1/P2, 3 swapped.
 wire [15:0] snac_p1, snac_p2;
+wire [31:0] snac_j1;
+// PSX analog (0x12, 0x13) and N64 (0x15): the left stick stands in for the Dock stick
+wire        snac_sticks = snac_type == 5'h12 || snac_type == 5'h13 || snac_type == 5'h15;
 wire  [4:0] snac_type;
 wire  [3:0] snac_assign;
 wire        snac_pads = (snac_type != 5'h00) && (snac_type != 5'h0F);
@@ -652,6 +655,10 @@ always @(posedge clk_sys) begin
 		4'd3: begin cont1_key_s <= snac_k2; cont2_key_s <= snac_k1; end
 		default: ;
 	endcase
+	if (snac_sticks && (snac_assign == 4'd0 || snac_assign == 4'd2)) begin
+		cont1_joy_s <= snac_j1;
+		cont1_key_s[31:28] <= 4'h3;    // a pad with sticks, as a Dock analog pad is
+	end
 end
 
 // MiSTer joystick encoding: [0] right [1] left [2] down [3] up [4] fire
@@ -1304,7 +1311,7 @@ openFPGA_Pocket_Analogizer #(
 	.PALFLAG                   ( palflag ),
 	.ce_pix                    ( crt_ce ),
 	.p1_btn_state              ( snac_p1 ),
-	.p1_joy_state              ( ),
+	.p1_joy_state              ( snac_j1 ),
 	.p2_btn_state              ( snac_p2 ),
 	.p2_joy_state              ( ),
 	.p3_btn_state              ( ),

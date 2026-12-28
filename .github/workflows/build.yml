@@ -16,7 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         video: [rgb, yc, vga]
-    name: build (${{ matrix.video }})
+        pads: [a, b]
+    name: build (${{ matrix.video }}, pads ${{ matrix.pads }})
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,6 +33,11 @@ jobs:
         run: |
           echo 'set_global_assignment -name VERILOG_MACRO "VIDEO_VGA_ONLY=1"' >> src/fpga/ap_core.qsf
 
+      - name: Select the PSX and N64 pad group
+        if: matrix.pads == 'b'
+        run: |
+          echo 'set_global_assignment -name VERILOG_MACRO "SNAC_PSX_N64=1"' >> src/fpga/ap_core.qsf
+
       - name: Compile and package
         run: ./build.sh
 
@@ -42,7 +48,7 @@ jobs:
           {
             for f in "$out/ap_core.fit.summary" "$out/ap_core.sta.summary"; do
               [ -f "$f" ] || continue
-              echo "### ${{ matrix.video }}: $(basename "$f")"
+              echo "### ${{ matrix.video }} pads ${{ matrix.pads }}: $(basename "$f")"
               echo '```'
               cat "$f"
               echo '```'
@@ -63,7 +69,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: c64-build-${{ matrix.video }}
+          name: c64-build-${{ matrix.video }}-pads-${{ matrix.pads }}
           path: |
             report.md
             defgenx.C64.zip
