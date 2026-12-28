@@ -38,14 +38,26 @@ jobs:
         run: |
           echo 'set_global_assignment -name VERILOG_MACRO "SNAC_PSX_N64=1"' >> src/fpga/ap_core.qsf
 
+      # The core fills 94-98 % of the FPGA, so timing depends on where the fitter lands:
+      # a variant that fails is rebuilt with another seed, up to three times.
       - name: Compile and package
-        run: ./build.sh
+        run: |
+          for seed in 1 2 3; do
+            echo "set_global_assignment -name SEED $seed" >> src/fpga/ap_core.qsf
+            echo "$seed" > seed.txt
+            ./build.sh
+            if ! grep -Eq '^Slack : -' src/fpga/output_files/ap_core.sta.summary; then
+              break
+            fi
+            echo "::warning::Fitter seed $seed does not meet timing"
+          done
 
       - name: Resource and timing report
         if: always()
         run: |
           out=src/fpga/output_files
           {
+            echo "Fitter seed: $(cat seed.txt 2>/dev/null || echo none)"
             for f in "$out/ap_core.fit.summary" "$out/ap_core.sta.summary"; do
               [ -f "$f" ] || continue
               echo "### ${{ matrix.video }} pads ${{ matrix.pads }}: $(basename "$f")"
