@@ -2,7 +2,7 @@
 CORE = ../src/fpga/core
 C64  = ../src/fpga/C64_MiSTer/rtl
 
-all: gcr media video hid autostart osk
+all: gcr media video hid snac_ps2 autostart osk
 
 # gcr_synth byte-exact against Main_MiSTer's D64 -> GCR; gcr_decode at any bit rotation
 gcr:
@@ -33,6 +33,12 @@ hid:
 	vvp -n hid_tb.vvp | grep -v finish
 	rm -f hid_tb.vvp
 
+# snac_ps2_c64: PS/2 keyboard and mouse merged with hid_c64
+snac_ps2:
+	iverilog -g2012 -o snac_ps2_tb.vvp snac_ps2_tb.sv $(CORE)/snac_ps2_c64.sv
+	vvp -n snac_ps2_tb.vvp | grep -v finish
+	rm -f snac_ps2_tb.vvp
+
 # autostart: LOAD/RUN typed at the prompt only
 autostart:
 	iverilog -g2012 -o autostart_tb.vvp autostart_tb.sv $(CORE)/autostart.sv
@@ -51,4 +57,4 @@ osk:
 clean:
 	rm -rf gcr media video vic/trace_*.txt vic/*.ppm vic/work __pycache__
 
-.PHONY: all gcr media video hid autostart osk clean
+.PHONY: all gcr media video hid snac_ps2 autostart osk clean
