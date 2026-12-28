@@ -45,13 +45,14 @@ jobs:
             if [ -f "$out/ap_core.fit.rpt" ]; then
               echo "### Resource utilization by entity"
               echo '```'
-              awk '/; Fitter Resource Utilization by Entity/{p=1} p && /^Note:|; Delay Chain Summary/{exit} p' "$out/ap_core.fit.rpt" | head -n 150
+              awk '/; Fitter Resource Utilization by Entity/{p=1} p && /^Note:|; Delay Chain Summary/{exit} p' "$out/ap_core.fit.rpt" | head -n 600
               echo '```'
             fi
           } | tee report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
           if grep -Eq '^Slack : -' "$out/ap_core.sta.summary" 2>/dev/null; then
-            echo "::warning::Negative slack in ap_core.sta.summary"
+            echo "::error::Negative slack in ap_core.sta.summary"
+            exit 1
           fi
 
       - uses: actions/upload-artifact@v4
