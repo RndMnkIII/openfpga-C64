@@ -213,14 +213,13 @@ the Pocket drops settings, so there are 15 and `tools/check_json.py` enforces it
 | `0x80000000` | Reset               | any write (status[0] pulse)                         |
 | `0x80000004` | Reset & Detach Cart | any write (status[17] pulse)                        |
 | `0x80000008` | Model               | 0 C64, 1 C64C (status[13], [16], [35:34], [45])     |
-| `0x8000000C` | Video               | 0 PAL, 1 NTSC (PLL reconfiguration)                 |
+| `0x8000000C` | Video               | 0 PAL, 1 NTSC, +2 hides the borders (c64_video)         |
 | `0x80000010` | Joystick Port       | 0 port 2, 1 port 1 (status[3] = swap)               |
 | `0x80000014` | Pad Mode            | 0 joystick, 1 mouse, 2 keys                         |
 | `0x80000018` | Second SID          | status[22:20]: 0 off, 1 DE00, 2 D420, 3 D500, 4 DF00 |
 | `0x8000001C` | Autostart           | 0 off, 1 on (autostart.sv)                          |
 | `0x80000020` | REU                 | status[54:53]                                       |
 | `0x80000024` | Write Protect       | status[76]                                          |
-| `0x80000028` | Borders             | 0 hide, 1 show (c64_video)                          |
 | `0x8000002C` | Palette             | status[84:82]                                       |
 | `0x80000030` | Drive Display       | status[86:85]: 0 activity, 1 if mounted, 3 off      |
 | `0x80000034` | Tape Play/Pause     | any write (status[7] pulse)                         |

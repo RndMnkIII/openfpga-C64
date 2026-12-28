@@ -51,8 +51,16 @@
             "name": "PAL"
           },
           {
+            "value": 2,
+            "name": "PAL, no border"
+          },
+          {
             "value": 1,
             "name": "NTSC"
+          },
+          {
+            "value": 3,
+            "name": "NTSC, no border"
           }
         ]
       },
@@ -230,25 +238,6 @@
           {
             "value": 1,
             "name": "On"
-          }
-        ]
-      },
-      {
-        "name": "Borders",
-        "id": 11,
-        "type": "list",
-        "enabled": true,
-        "persist": true,
-        "address": "0x80000028",
-        "defaultval": 1,
-        "options": [
-          {
-            "value": 1,
-            "name": "Show"
-          },
-          {
-            "value": 0,
-            "name": "Hide"
           }
         ]
       },

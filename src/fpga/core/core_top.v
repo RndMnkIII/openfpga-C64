@@ -524,7 +524,7 @@ reg        cfg_reset_t  = 1'b0;   // toggles on "Reset"
 reg        cfg_detach_t = 1'b0;   // toggles on "Reset & Detach Cart"
 reg        cfg_play_t   = 1'b0;   // toggles on "Tape Play/Pause"
 reg        cfg_model    = 1'b0;   // 0 C64 (6581/6569/6526), 1 C64C (8580/8565/8521)
-reg        cfg_ntsc     = 1'b0;
+reg        cfg_ntsc     = 1'b0;     // "Video" bit 0; bit 1 hides the borders
 reg        cfg_joyport  = 1'b0;   // pad 1 on: 0 port 2, 1 port 1
 reg  [1:0] cfg_padmode  = 2'd0;   // 0 joystick, 1 mouse, 2 keys
 reg  [2:0] cfg_sid2     = 3'd0;   // c64.sv's "Right SID Port": 0 same, 1 DE00, 2 D420, 3 D500, 4 DF00
@@ -542,14 +542,13 @@ always @(posedge clk_74a) begin
 		8'h00: cfg_reset_t  <= ~cfg_reset_t;
 		8'h04: cfg_detach_t <= ~cfg_detach_t;
 		8'h08: cfg_model    <= bridge_wr_data[0];
-		8'h0C: cfg_ntsc     <= bridge_wr_data[0];
+		8'h0C: begin cfg_ntsc <= bridge_wr_data[0]; cfg_borders <= ~bridge_wr_data[1]; end
 		8'h10: cfg_joyport  <= bridge_wr_data[0];
 		8'h14: cfg_padmode  <= bridge_wr_data[1:0];
 		8'h18: cfg_sid2     <= bridge_wr_data[2:0];
 		8'h1C: cfg_auto     <= bridge_wr_data[0];
 		8'h20: cfg_reu      <= bridge_wr_data[1:0];
 		8'h24: cfg_wp       <= bridge_wr_data[1:0];
-		8'h28: cfg_borders  <= bridge_wr_data[0];
 		8'h2C: cfg_palette  <= bridge_wr_data[2:0];
 		8'h30: cfg_drvosd   <= bridge_wr_data[1:0];
 		8'h34: cfg_play_t   <= ~cfg_play_t;
@@ -559,14 +558,13 @@ always @(posedge clk_74a) begin
 	end
 	case (bridge_addr[7:0])
 	8'h08: cfg_bridge_rd_data <= cfg_model;
-	8'h0C: cfg_bridge_rd_data <= cfg_ntsc;
+	8'h0C: cfg_bridge_rd_data <= {~cfg_borders, cfg_ntsc};
 	8'h10: cfg_bridge_rd_data <= cfg_joyport;
 	8'h14: cfg_bridge_rd_data <= cfg_padmode;
 	8'h18: cfg_bridge_rd_data <= cfg_sid2;
 	8'h1C: cfg_bridge_rd_data <= cfg_auto;
 	8'h20: cfg_bridge_rd_data <= cfg_reu;
 	8'h24: cfg_bridge_rd_data <= cfg_wp;
-	8'h28: cfg_bridge_rd_data <= cfg_borders;
 	8'h2C: cfg_bridge_rd_data <= cfg_palette;
 	8'h30: cfg_bridge_rd_data <= cfg_drvosd;
 	8'h38: cfg_bridge_rd_data <= cfg_turbo;

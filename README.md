@@ -107,7 +107,7 @@ On the Pocket: press the Analogue button while the core runs → *Core Settings*
 | Reset               | –                                        | resets the C64, keeps the cartridge                  |
 | Reset & Detach Cart | –                                        | resets without the cartridge                         |
 | Model               | C64 (6581 SID) / C64C (8580 SID)         | also picks the VIC-II and CIA of that model          |
-| Video               | PAL / NTSC                               | resets the C64; most European software needs PAL     |
+| Video               | PAL / NTSC, with or without border       | resets the C64 on a PAL/NTSC change; most European software needs PAL; *no border* fills the screen with the 320×200 area |
 | Turbo               | Off / C128 / Smart, each at 2x / 3x / 4x | faster CPU; Smart fixes games such as Into the Eagle's Nest |
 | Joystick Port       | Port 2 / Port 1                          | which port the Pocket's pad is                        |
 | Pad Mode            | Joystick / Keys / Mouse                  | the mode the pad starts in; Start cycles them        |
@@ -115,7 +115,6 @@ On the Pocket: press the Analogue button while the core runs → *Core Settings*
 | Autostart           | On / Off                                 | load and run a disk or tape picked at the BASIC prompt |
 | REU                 | Off / 512 KB / 2 MB / 16 MB              | RAM Expansion Unit                                   |
 | Write Protect       | Off / On                                 | applies to the next disk inserted                    |
-| Borders             | Show / Hide                              | hide to fill the screen with the 320×200 area        |
 | Palette             | Colodore, Ultimate, Pepto, VICE …        |                                                      |
 | Drive Display       | Activity / If Mounted / Off              | drive number and track on screen (red while writing) |
 | Tape Play/Pause     | –                                        | the tape normally starts and stops by itself         |

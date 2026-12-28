@@ -82,12 +82,11 @@ Useful settings (*Core Settings*):
 
 | Setting       | What it does                                              |
 |---------------|-----------------------------------------------------------|
-| Video         | PAL (most European games) or NTSC (US games)              |
+| Video         | PAL (most European games) or NTSC, with or without border |
 | Joystick Port | Port 2 (most games) or Port 1 — or hold Select in a game  |
 | Autostart     | Load and run disks and tapes picked at the BASIC prompt   |
 | Pad Mode      | Joystick (default), Keys or Mouse                         |
 | Model         | C64 (6581 SID) or C64C (8580 SID)                         |
-| Borders       | Show or hide the screen borders                           |
 | Reset         | Like switching the C64 off and on, keeping the cartridge  |
 | Turbo         | Faster CPU; *Smart* fixes games such as Into the Eagle's Nest |
 
