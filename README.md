@@ -111,6 +111,7 @@ On the Pocket: press the Analogue button while the core runs → *Core Settings*
 | Turbo               | Off / C128 / Smart, each at 2x / 3x / 4x | faster CPU; Smart fixes games such as Into the Eagle's Nest |
 | Joystick Port       | Port 2 / Port 1                          | which port the Pocket's pad is                        |
 | Pad Mode            | Joystick / Keys / Mouse                  | the mode the pad starts in; Start cycles them        |
+| Pots                | Auto / Paddles / Fire 2-3                | *Auto*: the 1351 when a mouse is used. *Paddles*: a Dock stick (or D-pad left/right) turns the paddle, A is its button. *Fire 2-3*: B and X are the second and third fire buttons |
 | Second SID          | Off / D420 / D500 / DE00 / DF00          | stereo: the second SID on the right channel          |
 | Autostart           | On / Off                                 | load and run a disk or tape picked at the BASIC prompt |
 | REU                 | Off / 512 KB / 2 MB / 16 MB              | RAM Expansion Unit                                   |

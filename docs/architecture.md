@@ -213,6 +213,7 @@ the Pocket drops settings, so there are 15 and `tools/check_json.py` enforces it
 | `0x80000000` | Reset               | any write (status[0] pulse)                         |
 | `0x80000004` | Reset & Detach Cart | any write (status[17] pulse)                        |
 | `0x80000008` | Model               | 0 C64, 1 C64C (status[13], [16], [35:34], [45])     |
+| `0x8000003C` | Pots                | 0 auto (mouse), 1 paddles, 2 fire 2/3               |
 | `0x8000000C` | Video               | 0 PAL, 1 NTSC, +2 hides the borders (c64_video)         |
 | `0x80000010` | Joystick Port       | 0 port 2, 1 port 1 (status[3] = swap)               |
 | `0x80000014` | Pad Mode            | 0 joystick, 1 mouse, 2 keys                         |

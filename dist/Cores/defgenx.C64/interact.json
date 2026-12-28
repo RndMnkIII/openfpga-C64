@@ -146,6 +146,29 @@
         ]
       },
       {
+        "name": "Pots",
+        "id": 16,
+        "type": "list",
+        "enabled": true,
+        "persist": true,
+        "address": "0x8000003C",
+        "defaultval": 0,
+        "options": [
+          {
+            "value": 0,
+            "name": "Auto"
+          },
+          {
+            "value": 1,
+            "name": "Paddles"
+          },
+          {
+            "value": 2,
+            "name": "Fire 2-3"
+          }
+        ]
+      },
+      {
         "name": "Second SID",
         "id": 7,
         "type": "list",

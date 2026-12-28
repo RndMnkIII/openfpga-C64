@@ -534,6 +534,7 @@ reg  [1:0] cfg_wp       = 2'd0;   // bit 0: disk write protected
 reg        cfg_borders  = 1'b1;
 reg  [2:0] cfg_palette  = 3'd0;
 reg  [1:0] cfg_drvosd   = 2'd0;   // 0 activity, 1 if mounted, 3 off
+reg  [1:0] cfg_pots     = 2'd0;   // 0 auto (mouse), 1 paddles, 2 fire 2/3
 reg  [3:0] cfg_turbo    = 4'd0;   // [1:0] 0 off, 1 C128, 2 smart; [3:2] 0 2x, 1 3x, 2 4x
 
 always @(posedge clk_74a) begin
@@ -553,6 +554,7 @@ always @(posedge clk_74a) begin
 		8'h30: cfg_drvosd   <= bridge_wr_data[1:0];
 		8'h34: cfg_play_t   <= ~cfg_play_t;
 		8'h38: cfg_turbo    <= bridge_wr_data[3:0];
+		8'h3C: cfg_pots     <= bridge_wr_data[1:0];
 		default: ;
 		endcase
 	end
@@ -568,14 +570,15 @@ always @(posedge clk_74a) begin
 	8'h2C: cfg_bridge_rd_data <= cfg_palette;
 	8'h30: cfg_bridge_rd_data <= cfg_drvosd;
 	8'h38: cfg_bridge_rd_data <= cfg_turbo;
+	8'h3C: cfg_bridge_rd_data <= cfg_pots;
 	default: cfg_bridge_rd_data <= 0;
 	endcase
 end
 
 // quasi-static settings, synchronised as a bundle
-wire [24:0] cfg_s;
-synch_3 #(.WIDTH(25)) s_cfg(
-	{cfg_turbo, cfg_drvosd, cfg_palette, cfg_borders, cfg_wp, cfg_reu, cfg_auto, cfg_sid2, cfg_padmode,
+wire [26:0] cfg_s;
+synch_3 #(.WIDTH(27)) s_cfg(
+	{cfg_pots, cfg_turbo, cfg_drvosd, cfg_palette, cfg_borders, cfg_wp, cfg_reu, cfg_auto, cfg_sid2, cfg_padmode,
 	 cfg_joyport, cfg_model, cfg_play_t, cfg_detach_t, cfg_reset_t},
 	cfg_s, clk_sys);
 wire       reset_t_s  = cfg_s[0];
@@ -592,6 +595,8 @@ wire       borders_s  = cfg_s[15];
 wire [2:0] palette_s  = cfg_s[18:16];
 wire [1:0] drvosd_s   = cfg_s[20:19];
 wire [3:0] turbo_s    = cfg_s[24:21];
+wire       paddles_s  = cfg_s[26:25] == 2'd1;
+wire       fire23_s   = cfg_s[26:25] == 2'd2;
 
 // menu actions become pulses of a few hundred clocks
 reg  [2:0] act_d;
@@ -613,7 +618,7 @@ synch_3 s_menu(osnotify_inmenu, inmenu_s, clk_sys);
 /* ------------------------------------------------------------------------------ */
 
 wire [31:0] cont1_key_p, cont2_key_p, cont3_key_s, cont4_key_s;
-wire [31:0] cont1_joy_p, cont3_joy_s, cont4_joy_s;
+wire [31:0] cont1_joy_p, cont2_joy_s, cont3_joy_s, cont4_joy_s;
 reg  [31:0] cont1_key_s, cont2_key_s, cont1_joy_s;
 wire [15:0] cont3_trig_s, cont4_trig_s;
 synch_3 #(.WIDTH(32)) s_c1k(cont1_key, cont1_key_p, clk_sys);
@@ -621,6 +626,7 @@ synch_3 #(.WIDTH(32)) s_c2k(cont2_key, cont2_key_p, clk_sys);
 synch_3 #(.WIDTH(32)) s_c3k(cont3_key, cont3_key_s, clk_sys);
 synch_3 #(.WIDTH(32)) s_c4k(cont4_key, cont4_key_s, clk_sys);
 synch_3 #(.WIDTH(32)) s_c1j(cont1_joy, cont1_joy_p, clk_sys);
+synch_3 #(.WIDTH(32)) s_c2j(cont2_joy, cont2_joy_s, clk_sys);
 synch_3 #(.WIDTH(32)) s_c3j(cont3_joy, cont3_joy_s, clk_sys);
 synch_3 #(.WIDTH(32)) s_c4j(cont4_joy, cont4_joy_s, clk_sys);
 synch_3 #(.WIDTH(16)) s_c3t(cont3_trig, cont3_trig_s, clk_sys);
@@ -715,8 +721,13 @@ always @(posedge clk_sys) begin
 end
 
 // joyA is pad 1 and joyB pad 2; status[3] (swap) puts pad 1 on port 2 by default
-wire [15:0] joyA = pad_joy_mode ? pad2joy(cont1_key_s) : 16'd0;
-wire [15:0] joyB = pad2joy(cont2_key_s);
+// "Pots": paddles use A (bit 7) as the paddle button; fire 2/3 add B and X (bits 5, 6)
+function [15:0] pad2port(input [31:0] k, input paddles, input fire23);
+	pad2port = paddles ? {8'd0, k[4], 7'd0} :
+	           pad2joy(k) | (fire23 ? {9'd0, k[6], k[5], 5'd0} : 16'd0);
+endfunction
+wire [15:0] joyA = pad_joy_mode ? pad2port(cont1_key_s, paddles_s, fire23_s) : 16'd0;
+wire [15:0] joyB = pad2port(cont2_key_s, paddles_s, fire23_s);
 wire [15:0] joyC = pad3_present ? pad2joy(cont3_key_s) : 16'd0;
 wire [15:0] joyD = pad4_present ? pad2joy(cont4_key_s) : 16'd0;
 
@@ -734,7 +745,8 @@ wire [79:0] pad_keys =
 	                  k(p[4], U_SPACE), k(p[5], U_RETURN), k(p[6], U_F1), k(p[7], U_F3),
 	                  k(p[8], U_RUNSTOP), k(p[9], U_F5)} :
 	pad_mouse_mode ? {k(p[6], U_SPACE), k(p[7], U_RETURN), k(p[8], U_RUNSTOP), k(p[9], U_F1), 48'd0} :
-	                 {k(p[5], U_SPACE), k(p[6], U_RETURN), k(p[7], U_F1), k(p[8], U_RUNSTOP), k(p[9], U_F7), 40'd0};
+	                 {k(p[5] && !fire23_s, U_SPACE), k(p[6] && !fire23_s, U_RETURN), k(p[7], U_F1),
+	                  k(p[8], U_RUNSTOP), k(p[9], U_F7), 40'd0};
 
 // Dock keyboard on player 3, Dock mouse on player 4 (type nibbles 4 and 5)
 wire        kbd_present   = cont3_key_s[31:28] == 4'h4;
@@ -788,6 +800,20 @@ always @(posedge clk_sys) begin
 			padm_hold <= 5'd0;
 	end
 end
+
+// Paddles: the left stick of a Dock analog pad (type 3); without one, D-pad left and
+// right turn the paddle. Pad 1 is the first paddle of its port, pad 2 the second.
+reg  [7:0] dpad_pdl1 = 8'h80, dpad_pdl2 = 8'h80;
+function [7:0] turn(input [7:0] v, input left, input right);
+	turn = (left && v > 8'd1) ? v - 8'd2 : (right && v < 8'd254) ? v + 8'd2 : v;
+endfunction
+always @(posedge clk_sys)
+	if (padm_tick == 0 && paddles_s) begin   // ~240 Hz: about half a second end to end
+		if (pad_joy_mode) dpad_pdl1 <= turn(dpad_pdl1, cont1_key_s[2], cont1_key_s[3]);
+		dpad_pdl2 <= turn(dpad_pdl2, cont2_key_s[2], cont2_key_s[3]);
+	end
+wire [7:0] paddle_pos1 = stick_present ? cont1_joy_s[7:0] : dpad_pdl1;
+wire [7:0] paddle_pos2 = cont2_key_s[31:28] == 4'h3 ? cont2_joy_s[7:0] : dpad_pdl2;
 
 wire [1:0] mouse_buttons =
 	(mouse_present ? cont4_joy_s[17:16] : 2'b00) |
@@ -1005,8 +1031,11 @@ assign status[17]     = detach_p != 0;               // Reset & Detach Cartridge
 assign status[19:18]  = 2'd0;
 assign status[22:20]  = sid2_s;                      // Right SID port
 assign status[25:23]  = 3'd0;
-assign status[27:26]  = (pad_mouse_mode || mouse_present || snac_mouse_on) ? 2'd1 : 2'd0;   // pots 1/2: mouse
-assign status[33:28]  = 6'd0;
+// pots: 1 mouse, 2 paddles, 0 fire 2/3. Paddles go to the port pad 1 is on.
+wire       mouse_on    = pad_mouse_mode || mouse_present || snac_mouse_on;
+assign status[27:26]  = paddles_s ? (pad_port1 ? 2'd2 : 2'd0) : (mouse_on && !fire23_s) ? 2'd1 : 2'd0;   // pots 1/2
+assign status[29:28]  = (paddles_s && !pad_port1) ? 2'd2 : 2'd0;                                       // pots 3/4
+assign status[33:30]  = 4'd0;
 assign status[35:34]  = model_s ? 2'd1 : 2'd0;       // VIC-II 656x / 856x
 assign status[45:36]  = {model_s, 9'd0};             // [45] CIA 8521
 assign status[47:46]  = {turbo_s[1:0] == 2'd2, turbo_s[1:0] == 2'd1};   // Turbo mode
@@ -1074,8 +1103,8 @@ c64_top c64 (
 	.joyB             ( joyB ),
 	.joyC             ( joyC ),
 	.joyD             ( joyD ),
-	.pd1              ( 8'd0 ),
-	.pd2              ( 8'd0 ),
+	.pd1              ( paddle_pos1 ),
+	.pd2              ( paddle_pos2 ),
 	.pd3              ( 8'd0 ),
 	.pd4              ( 8'd0 ),
 	.RTC              ( rtc ),
