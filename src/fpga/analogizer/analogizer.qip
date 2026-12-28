@@ -15,3 +15,5 @@ set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) p
 set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) psx_n64/dualshock_controller.v]
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) psx_n64/analogizer_n64.sv]
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) psx_n64/analogizer_sync.sv]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) sega_snac_reader.sv]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) sega_snac_pad.sv]

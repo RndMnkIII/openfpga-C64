@@ -42,14 +42,29 @@ El adaptador [Analogizer](https://github.com/RndMnkIII/Analogizer) añade vídeo
 | Función | Admitido |
 |---|---|
 | Vídeo | RGBS, RGsB y YPbPr (compilación RGB); Y/C PAL y NTSC (compilación Y/C); VGA 31 kHz (RGBHV) con scanlines 0/25/50/75 %, además de RGBS y RGsB (compilación VGA) |
-| Mandos SNAC | DB15, NES, SNES, PC Engine (2 botones, 6 botones, multitap) |
+| Mandos SNAC | DB15, NES, SNES, PC Engine (2 botones, 6 botones, multitap); Sega Mega Drive, Master System y joystick Atari/C64 (aún sin probar en hardware) |
 | Teclado y ratón PS/2 | solos o con mandos NES, SNES o DB15; requiere el adaptador SNAC PS/2 |
 
 La configuración se lee de `Assets/analogizer/common/analogizer.bin`, que genera la herramienta de
 configuración de Analogizer. Elige la salida de vídeo, el mando SNAC, qué jugador controla cada mando y
 si se apaga la pantalla de la Pocket. Los mandos SNAC sustituyen a los mandos 1 y 2 de la Pocket. El
 ratón PS/2 funciona como un 1351. Los mandos de PSX y N64 van en un grupo aparte (bitstreams propios), aún sin probar: ese grupo no incluye
-PS/2, DB15, NES, SNES ni PC Engine.
+PS/2, DB15, NES, SNES, PC Engine ni Sega.
+
+**Mando Sega** (tipo SNAC `0x16`): los mandos Mega Drive de 3 y 6 botones, el de Master System y un joystick
+Atari/C64 se distinguen automáticamente, un jugador, con el cableado DB9 SNAC del core de SMS. Analogizer
+Toolbox todavía no ofrece este tipo. Botones, con los nombres de la tabla de modos del mando:
+
+| Mando Sega | Actúa como |
+|---|---|
+| B de Mega Drive, 1 de Master System, disparo del joystick | A (disparo) |
+| C de Mega Drive, 2 de Master System | B |
+| A de Mega Drive | X |
+| X, Y, Z | Y, L, R |
+| Start | Start |
+| Start + A, Mode, o 1 + 2 en Master System | Select |
+
+Un joystick de un botón no puede actuar como Select: usa los botones de la Pocket.
 
 La salida VGA mantiene la frecuencia de refresco del C64: unos 50 Hz en una máquina PAL, que muchos
 monitores VGA rechazan, y unos 60 Hz en NTSC.

@@ -2,7 +2,7 @@
 CORE = ../src/fpga/core
 C64  = ../src/fpga/C64_MiSTer/rtl
 
-all: gcr media video hid snac_ps2 autostart osk
+all: gcr media video hid snac_ps2 sega autostart osk
 
 # gcr_synth byte-exact against Main_MiSTer's D64 -> GCR; gcr_decode at any bit rotation
 gcr:
@@ -39,6 +39,14 @@ snac_ps2:
 	vvp -n snac_ps2_tb.vvp | grep -v finish
 	rm -f snac_ps2_tb.vvp
 
+# sega_snac_pad: Mega Drive, Master System and joystick models (needs Verilator)
+ANA = ../src/fpga/analogizer
+sega:
+	verilator --binary --timing -Wno-fatal --timescale 1ns/1ps --top-module sega_tb -Mdir sega_obj \
+		sega_tb.sv $(ANA)/sega_snac_pad.sv $(ANA)/sega_snac_reader.sv > sega_build.log 2>&1 || { cat sega_build.log; exit 1; }
+	sega_obj/Vsega_tb | grep -v finish
+	rm -rf sega_obj sega_build.log
+
 # autostart: LOAD/RUN typed at the prompt only
 autostart:
 	iverilog -g2012 -o autostart_tb.vvp autostart_tb.sv $(CORE)/autostart.sv
@@ -55,6 +63,6 @@ osk:
 	python3 ppm2png.py video/load_frame.ppm video/load_frame.png
 
 clean:
-	rm -rf gcr media video vic/trace_*.txt vic/*.ppm vic/work __pycache__
+	rm -rf gcr media video vic/trace_*.txt vic/*.ppm vic/work __pycache__ sega_obj sega_build.log
 
-.PHONY: all gcr media video hid snac_ps2 autostart osk clean
+.PHONY: all gcr media video hid snac_ps2 sega autostart osk clean

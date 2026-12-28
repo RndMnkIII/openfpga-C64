@@ -40,14 +40,29 @@ The [Analogizer](https://github.com/RndMnkIII/Analogizer) adapter adds analog vi
 | Feature | Supported |
 |---|---|
 | Video | RGBS, RGsB and YPbPr (RGB build); Y/C PAL and NTSC (Y/C build); 31 kHz VGA (RGBHV) with 0/25/50/75 % scanlines, plus RGBS and RGsB (VGA build) |
-| SNAC pads | DB15, NES, SNES, PC Engine (2 buttons, 6 buttons, multitap) |
+| SNAC pads | DB15, NES, SNES, PC Engine (2 buttons, 6 buttons, multitap); Sega Mega Drive, Master System and Atari/C64 joystick (not yet tested on hardware) |
 | PS/2 keyboard and mouse | alone, or with NES, SNES or DB15 pads; needs the PS/2 SNAC adapter |
 
 Settings are read from `Assets/analogizer/common/analogizer.bin`, written by the Analogizer
 configuration tool. It selects the video output, the SNAC controller, which player each pad drives and
 whether the Pocket screen is blanked. SNAC pads replace the Pocket's pads 1 and 2. The PS/2 mouse works as
 a 1351. PSX and N64 pads come in a separate pad group (bitstreams of their own), not yet tested: that group has no
-PS/2, DB15, NES, SNES or PC Engine.
+PS/2, DB15, NES, SNES, PC Engine or Sega.
+
+**Sega pad** (SNAC type `0x16`): the Mega Drive 3 and 6 button pads, the Master System pad and an Atari/C64
+joystick are told apart automatically, one player, with the DB9 SNAC wiring of the SMS core. The Analogizer
+Toolbox does not offer this type yet. Buttons, as the pad mode table below names them:
+
+| Sega pad | Acts as |
+|---|---|
+| Mega Drive B, Master System 1, joystick fire | A (fire) |
+| Mega Drive C, Master System 2 | B |
+| Mega Drive A | X |
+| X, Y, Z | Y, L, R |
+| Start | Start |
+| Start + A, Mode, or 1 + 2 on Master System | Select |
+
+A one-button joystick has no way to act as Select: use the Pocket's buttons.
 
 The VGA output keeps the C64's refresh rate: about 50 Hz on a PAL machine, which many VGA monitors reject,
 and about 60 Hz on NTSC.

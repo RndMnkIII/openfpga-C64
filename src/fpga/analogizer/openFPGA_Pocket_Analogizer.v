@@ -239,13 +239,15 @@ assign analogizer_osd_out        = analogizer_osd_out2;
     wire CART_PIN31_IN ;
     wire CART_PIN31_DIR ;
 
+wire [15:0] snac_p1_keys;
+
 `ifdef SNAC_PSX_N64
 	// Pad group B: PSX (digital and analog, codes 0x10-0x13) and N64 (0x15).
 	// SNAC hub of the Analogizer modular framework; nothing else is included.
 	analogizer_snac #(.CLK_HZ(MASTER_CLK_FREQ), .EN_PSX(1'b1), .EN_N64(1'b1), .N64_PADS(2)) snac
 	(
 		.clk(i_clk), .rst(i_rst_apf), .ena(1'b1), .cont_type(snac_game_cont_type),
-		.p1_key(p1_btn_state), .p2_key(p2_btn_state), .p3_key(p3_btn_state), .p4_key(p4_btn_state), .p5_key(),
+		.p1_key(snac_p1_keys), .p2_key(p2_btn_state), .p3_key(p3_btn_state), .p4_key(p4_btn_state), .p5_key(),
 		.p1_joy(p1_joy_state), .p2_joy(p2_joy_state), .p3_joy(), .p4_joy(),
 		.has_sticks(), .stick_is_n64(),
 		.kbd_code_new(o_ps2_code_new), .kbd_code(o_ps2_code),
@@ -266,7 +268,7 @@ assign analogizer_osd_out        = analogizer_osd_out2;
 		.i_rst(i_rst_apf),
 		.conf_AB(conf_AB),              //0 conf. A(default), 1 conf. B (see graph above)
 		.game_cont_type(snac_game_cont_type), //0-15 Conf. A, 16-31 Conf. B
-		.p1_btn_state(p1_btn_state),
+		.p1_btn_state(snac_p1_keys),
 		.p1_joy_state(p1_joy_state),
 		.p2_btn_state(p2_btn_state),
 		.p2_joy_state(p2_joy_state),
@@ -459,13 +461,44 @@ end
 	);
 `endif
 
+	// Sega pad (type 0x16, pad group A): read here because it shares bank 1 with
+	// the video DAC, so the read windows follow the analog output
+	wire sega, sega_sel, sega_bank1_dir;
+	wire [15:0] sega_keys;
+`ifdef SNAC_PSX_N64
+	assign sega = 1'b0, sega_sel = 1'b1, sega_bank1_dir = 1'b1, sega_keys = 16'd0;
+`else
+	reg sega_r = 1'b0;
+	always @(posedge i_clk) sega_r <= snac_game_cont_type == 5'h16 && analogizer_ena;
+	assign sega = sega_r;
+
+	sega_snac_pad #(.CLK_HZ(MASTER_CLK_FREQ),
+`ifdef VIDEO_VGA_ONLY
+		.LEAD_NS(1100), .SETTLE_NS(900)
+`else
+		.LEAD_NS(2000), .SETTLE_NS(1500)
+`endif
+	) sega_pad (
+		.clk(i_clk), .ena(sega), .ce_pix(CE), .hs(HS), .vs(VS),
+`ifdef VIDEO_VGA_ONLY
+		.out_hs(analogizer_video_type >= 4'h5 ? vga_hs : HS),
+`else
+		.out_hs(HS),
+`endif
+		.bank1_in(cart_tran_bank1[7:6]), .pin30_in(CART_PIN30_IN), .bank0_in(CART_BK0_IN[7:5]),
+		.sel(sega_sel), .bank1_dir(sega_bank1_dir), .keys(sega_keys)
+	);
+`endif
+
+	assign p1_btn_state = sega ? sega_keys : snac_p1_keys;
+
 	//Pines de datos: los gobierna el modulo SNAC
-	wire       bk0_dir = CART_BK0_DIR;
+	wire       bk0_dir = sega ? 1'b0 : CART_BK0_DIR;
 	wire [7:4] bk0_out = CART_BK0_OUT;
-	wire       p30_dir = CART_PIN30_DIR;
+	wire       p30_dir = sega ? 1'b0 : CART_PIN30_DIR;
 	wire       p30_out = CART_PIN30_OUT;
-	wire       p31_dir = CART_PIN31_DIR;
-	wire       p31_out = CART_PIN31_OUT;
+	wire       p31_dir = sega ? 1'b1 : CART_PIN31_DIR;
+	wire       p31_out = sega ? sega_sel : CART_PIN31_OUT;
 
 	//infer tri-state buffers for cartridge data signals
 	//BK0
@@ -479,8 +512,9 @@ end
 	assign cart_tran_bank2         = i_rst_apf | ~analogizer_ena ? 8'hzz : {Bout[0],BLANKnOut,Gout[5:0]};                          //on reset state set ouput value to 8'hZ
 	assign cart_tran_bank2_dir     = i_rst_apf | ~analogizer_ena ? 1'b0  : 1'b1;                                     //on reset state set pin dir to input
 	//BK1
-	assign cart_tran_bank1         = i_rst_apf | ~analogizer_ena ? 8'hzz : {CART_BK1_OUT_P76,video_clk,Bout[5:1]};      //on reset state set ouput value to 8'hZ
-	assign cart_tran_bank1_dir     = i_rst_apf | ~analogizer_ena ? 1'b0  : 1'b1;                                     //on reset state set pin dir to input
+	assign cart_tran_bank1         = i_rst_apf | ~analogizer_ena ? 8'hzz : !sega ? {CART_BK1_OUT_P76,video_clk,Bout[5:1]}
+	                                 : sega_bank1_dir ? {2'b11,video_clk,Bout[5:1]} : 8'hzz;
+	assign cart_tran_bank1_dir     = i_rst_apf | ~analogizer_ena ? 1'b0  : sega ? sega_bank1_dir : 1'b1;                                     //on reset state set pin dir to input
 	//PIN30
 	assign cart_tran_pin30         = i_rst_apf | ~analogizer_ena ? 1'bz : ((p30_dir) ? p30_out : 1'bZ); //on reset state set ouput value to 4'hf
 	assign cart_tran_pin30_dir     = i_rst_apf | ~analogizer_ena ? 1'b0 : p30_dir;                              //on reset state set pin dir to output
