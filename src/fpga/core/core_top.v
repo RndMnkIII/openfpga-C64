@@ -1182,7 +1182,7 @@ assign video_rgb_clock_90 = clk_sys_90;
 
 wire [23:0] c64_video_rgb;
 wire        c64_video_de, c64_video_skip, c64_video_hs, c64_video_vs;
-wire [23:0] osd_video_rgb;
+wire [23:0] osd_video_rgb, plain_video_rgb;
 
 c64_video c64_video (
 	.clk        ( clk_sys ),
@@ -1217,6 +1217,7 @@ osk_overlay osk_overlay (
 	.in_skip    ( c64_video_skip ),
 	.in_hs      ( c64_video_hs ),
 	.in_vs      ( c64_video_vs ),
+	.plain_rgb  ( plain_video_rgb ),
 	.video_rgb  ( osd_video_rgb ),
 	.video_de   ( video_de ),
 	.video_skip ( video_skip ),
@@ -1230,8 +1231,11 @@ assign video_rgb = (pocket_blank && video_de) ? 24'h000000 : osd_video_rgb;
 /* ------------------------------------------------------------------------------ */
 /* ----------------------------------- Analogizer ------------------------------- */
 /* ------------------------------------------------------------------------------ */
-// The CRT gets the scaler's picture (so it has the on-screen keyboard and the loading
-// screen), black outside DE, with the VIC-II's own syncs: 15 kHz, 50 or 60 Hz.
+// The CRT gets the scaler's picture, black outside DE. The on-screen keyboard, the labels
+// and the loading screen are on it only if analogizer.bin says so (bit 15, "Core OSD"),, with the VIC-II's own syncs: 15 kHz, 50 or 60 Hz.
+
+wire       crt_osd_cfg, crt_osd_s;
+synch_3 s_crt_osd(crt_osd_cfg, crt_osd_s, clk_sys);
 
 reg        crt_ce = 1'b0;
 reg        crt_de = 1'b0;
@@ -1240,7 +1244,7 @@ always @(posedge clk_sys) begin
 	crt_ce <= ~crt_ce;
 	crt_de <= video_de;
 	if (!video_de)        crt_rgb <= 24'h000000;
-	else if (!video_skip) crt_rgb <= osd_video_rgb;
+	else if (!video_skip) crt_rgb <= crt_osd_s ? osd_video_rgb : plain_video_rgb;
 end
 
 // analogizer.bin bit 5: the cartridge port is driven only when it is set
@@ -1303,7 +1307,7 @@ openFPGA_Pocket_Analogizer #(
 	.snac_cont_assignment_out  ( snac_assign ),
 	.analogizer_video_type_out ( video_type_cfg ),
 	.pocket_blank_screen_out   ( pocket_blank_cfg ),
-	.analogizer_osd_out        ( ),
+	.analogizer_osd_out        ( crt_osd_cfg ),
 	.CHROMA_PHASE_INC          ( chroma_phase_inc ),
 	.COLORBURST_RANGE          ( colorburst_range ),
 	.CHROMA_ADD                ( 5'd0 ),

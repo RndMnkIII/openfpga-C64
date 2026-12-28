@@ -136,6 +136,7 @@ module osk_overlay #(
 	input  wire        in_vs,
 
 	// same stream, 2 clocks later
+	output reg  [23:0] plain_rgb,    // in_rgb with the same delay, no overlay
 	output reg  [23:0] video_rgb,
 	output reg         video_de,
 	output reg         video_skip,
@@ -258,6 +259,7 @@ always @(posedge clk) begin
 	reg ink;
 	ink = text_s1 && glyph[bit_s1];
 	{video_de, video_skip, video_hs, video_vs} <= {de_s1, skip_s1, hs_s1, vs_s1};
+	plain_rgb <= rgb_s1;
 	if (loading_s1 && de_s1)
 		video_rgb <= ltext_s1 ? (glyph[bit_s1] ? 24'hFFFFFF : 24'h40318D) :     // C64 blue on light blue
 		             lbar_s1  ? (lfill_s1 ? 24'h7869C4 : 24'h2B2160) : 24'h40318D;

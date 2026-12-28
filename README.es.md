@@ -54,6 +54,10 @@ PS/2, DB15, NES, SNES ni PC Engine.
 La salida VGA mantiene la frecuencia de refresco del C64: unos 50 Hz en una máquina PAL, que muchos
 monitores VGA rechazan, y unos 60 Hz en NTSC.
 
+El teclado en pantalla, las etiquetas y la pantalla de carga salen por la salida analógica solo con *Core OSD*
+activado en `analogizer.bin`. Si está desactivado y la pantalla de la Pocket apagada, el teclado no se ve en
+ningún sitio.
+
 ## Teclado PS/2
 
 Las teclas se asignan por posición física, como en MiSTer. Las láminas muestran el teclado del C64, qué

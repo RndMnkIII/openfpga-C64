@@ -52,6 +52,9 @@ PS/2, DB15, NES, SNES or PC Engine.
 The VGA output keeps the C64's refresh rate: about 50 Hz on a PAL machine, which many VGA monitors reject,
 and about 60 Hz on NTSC.
 
+The on-screen keyboard, the labels and the loading screen appear on the analog output only with *Core OSD*
+enabled in `analogizer.bin`. With it off and the Pocket screen blanked, the keyboard is not visible anywhere.
+
 ## PS/2 keyboard
 
 Keys are mapped by physical position, as on MiSTer. The sheets below show the C64 keyboard, what each key
