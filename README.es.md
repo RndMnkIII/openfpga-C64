@@ -37,6 +37,8 @@ Commodore 64 del proyecto MiSTer (Sorgelig y colaboradores, basado en el FPGA64 
 
 ## Analogizer
 
+Los paquetes de pre-release están en la [página de releases](https://github.com/RndMnkIII/openfpga-C64/releases); consulta la [instalación](docs/analogizer_install.es.md).
+
 El adaptador [Analogizer](https://github.com/RndMnkIII/Analogizer) añade vídeo analógico y puertos SNAC.
 
 | Función | Admitido |

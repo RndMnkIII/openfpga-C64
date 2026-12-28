@@ -3,6 +3,7 @@ name: Build and report
 on:
   push:
     branches: [analogizer]
+    tags: ['analogizer-v*']
   workflow_dispatch:
 
 permissions:
@@ -87,3 +88,36 @@ jobs:
             defgenx.C64.zip
             src/fpga/output_files/*.rpt
             src/fpga/output_files/*.summary
+
+  # One package with the six bitstreams and the Chip32 loader, plus one package per
+  # bitstream without the loader. A tag analogizer-v* also publishes a pre-release.
+  package:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: c64-build-*
+
+      - name: Package
+        run: python3 tools/package_analogizer.py artifacts release-analogizer
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c64-analogizer-package
+          path: release-analogizer/*.zip
+
+      - name: Publish the pre-release
+        if: startsWith(github.ref, 'refs/tags/analogizer-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release-analogizer/*.zip \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "C64 with Analogizer ${GITHUB_REF_NAME#analogizer-} (pre-release)" \
+            --notes-file docs/analogizer_release_notes.md

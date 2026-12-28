@@ -35,6 +35,8 @@ Commodore 64 core (Sorgelig and contributors, built on Peter Wendrich's FPGA64),
 
 ## Analogizer
 
+Pre-release packages are on the [releases page](https://github.com/RndMnkIII/openfpga-C64/releases); see [installation](docs/analogizer_install.md).
+
 The [Analogizer](https://github.com/RndMnkIII/Analogizer) adapter adds analog video and SNAC ports.
 
 | Feature | Supported |
