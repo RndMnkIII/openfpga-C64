@@ -1,0 +1,55 @@
+name: Build and report
+
+on:
+  push:
+    branches: [analogizer]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Compile and package
+        run: ./build.sh
+
+      - name: Resource and timing report
+        if: always()
+        run: |
+          out=src/fpga/output_files
+          {
+            for f in "$out/ap_core.fit.summary" "$out/ap_core.sta.summary"; do
+              [ -f "$f" ] || continue
+              echo "### $(basename "$f")"
+              echo '```'
+              cat "$f"
+              echo '```'
+            done
+            if [ -f "$out/ap_core.fit.rpt" ]; then
+              echo "### Resource utilization by entity"
+              echo '```'
+              awk '/; Fitter Resource Utilization by Entity/{p=1} p && /^Note:|; Delay Chain Summary/{exit} p' "$out/ap_core.fit.rpt" | head -n 150
+              echo '```'
+            fi
+          } | tee report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          if grep -Eq '^Slack : -' "$out/ap_core.sta.summary" 2>/dev/null; then
+            echo "::warning::Negative slack in ap_core.sta.summary"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c64-build
+          path: |
+            report.md
+            defgenx.C64.zip
+            src/fpga/output_files/*.rpt
+            src/fpga/output_files/*.summary
