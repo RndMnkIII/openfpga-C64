@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        video: [rgb, yc]
+        video: [rgb, yc, vga]
     name: build (${{ matrix.video }})
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +26,11 @@ jobs:
         if: matrix.video == 'yc'
         run: |
           echo 'set_global_assignment -name VERILOG_MACRO "VIDEO_YC_ONLY=1"' >> src/fpga/ap_core.qsf
+
+      - name: Select the VGA scandoubler video backend
+        if: matrix.video == 'vga'
+        run: |
+          echo 'set_global_assignment -name VERILOG_MACRO "VIDEO_VGA_ONLY=1"' >> src/fpga/ap_core.qsf
 
       - name: Compile and package
         run: ./build.sh

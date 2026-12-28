@@ -6,7 +6,7 @@ An openFPGA port of [C64_MiSTer](https://github.com/MiSTer-devel/C64_MiSTer), th
 Commodore 64 core (Sorgelig and contributors, built on Peter Wendrich's FPGA64), to the Analogue Pocket.
 
 > **Analogizer support is work in progress (branch `analogizer`): not released and not tested on
-> hardware.** The current RGB build does not meet timing, so its bitstream must not be used. The releases
+> hardware.** The RGB and Y/C builds meet timing; the VGA build has not been compiled yet. The releases
 > linked under [Installing](#installing) are those of the original core, without Analogizer support.
 
 > **Status of the base core: early pre-release, not yet tested on hardware.** The bitstream builds, and the
@@ -39,7 +39,7 @@ The [Analogizer](https://github.com/RndMnkIII/Analogizer) adapter adds analog vi
 
 | Feature | Supported |
 |---|---|
-| Video | RGBS, RGsB and YPbPr (RGB build); Y/C PAL and NTSC (Y/C build) |
+| Video | RGBS, RGsB and YPbPr (RGB build); Y/C PAL and NTSC (Y/C build); 31 kHz VGA (RGBHV) with 0/25/50/75 % scanlines or HQ2x, plus RGBS and RGsB (VGA build) |
 | SNAC pads | DB15, NES, SNES, PC Engine (2 buttons, 6 buttons, multitap) |
 | PS/2 keyboard and mouse | alone, or with NES, SNES or DB15 pads; needs the PS/2 SNAC adapter |
 
@@ -47,6 +47,9 @@ Settings are read from `Assets/analogizer/common/analogizer.bin`, written by the
 configuration tool. It selects the video output, the SNAC controller, which player each pad drives and
 whether the Pocket screen is blanked. SNAC pads replace the Pocket's pads 1 and 2. The PS/2 mouse works as
 a 1351. PSX and N64 pads are not supported.
+
+The VGA output keeps the C64's refresh rate: about 50 Hz on a PAL machine, which many VGA monitors reject,
+and about 60 Hz on NTSC.
 
 ## PS/2 keyboard
 

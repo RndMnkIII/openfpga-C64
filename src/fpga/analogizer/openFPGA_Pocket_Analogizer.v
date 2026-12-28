@@ -314,7 +314,11 @@ end
 	//Choose type of analog video type of signal
 	reg [5:0] Rout, Gout, Bout ;
 	reg HsyncOut, VsyncOut, BLANKnOut ;
-`ifndef VIDEO_YC_ONLY
+`ifdef VIDEO_VGA_ONLY
+	wire [23:0] vga_rgb;
+	wire        vga_hs, vga_vs;
+`elsif VIDEO_YC_ONLY
+`else
 	wire [7:0] Yout, PrOut, PbOut ;
 `endif
 
@@ -343,6 +347,15 @@ end
 				Bout = yc_o[7:2];
 				HsyncOut = yc_cs;
 				VsyncOut = 1'b1;
+				BLANKnOut = 1'b1;
+			end
+`elsif VIDEO_VGA_ONLY
+			4'h5, 4'h6, 4'h7, 4'h8, 4'h9: begin // RGBHV 31 kHz: scanlines 0/25/50/75 %, HQ2x
+				Rout = vga_rgb[23:18];
+				Gout = vga_rgb[15:10];
+				Bout = vga_rgb[7:2];
+				HsyncOut = vga_hs;
+				VsyncOut = vga_vs;
 				BLANKnOut = 1'b1;
 			end
 `else
@@ -388,6 +401,55 @@ end
 		.hsync_o(),
 		.vsync_o(),
 		.csync_o(yc_cs)
+	);
+`elsif VIDEO_VGA_ONLY
+	// Scandoubler modes, numbered as in the other Analogizer cores: video_type - 5 is
+	// 0 none, 1 25 %, 2 50 %, 3 75 % scanlines, 4 HQ2x. i_clk must be at least four
+	// times the pixel rate, and ce_pix must rise once per source pixel.
+	wire [3:0] sc_sel = analogizer_video_type - 4'd5;
+	reg  [2:0] sc_fx;
+	always @(posedge i_clk) sc_fx <= sc_sel[2:0];
+
+	wire       vis = ~(Hblank | Vblank);
+	wire       sd_ce, sd_hs, sd_vs, sd_hb, sd_vb;
+	wire [7:0] sd_r, sd_g, sd_b;
+
+	scandoubler_2 #(.LENGTH(LINE_LENGTH), .HALF_DEPTH(0)) sd
+	(
+		.clk_vid(i_clk),
+		.hq2x(sc_fx[2]),
+		.ce_pix(ce_pix),
+		.hs_in(Hsync),
+		.vs_in(Vsync),
+		.hb_in(Hblank),
+		.vb_in(Vblank),
+		.r_in(R & {8{vis}}),
+		.g_in(G & {8{vis}}),
+		.b_in(B & {8{vis}}),
+		.ce_pix_out(sd_ce),
+		.hs_out(sd_hs),
+		.vs_out(sd_vs),
+		.hb_out(sd_hb),
+		.vb_out(sd_vb),
+		.r_out(sd_r),
+		.g_out(sd_g),
+		.b_out(sd_b)
+	);
+
+	scanlines_analogizer #(0) sl
+	(
+		.clk(video_clk),
+		.scanlines(sc_fx[2] ? 2'd0 : sc_fx[1:0]),
+		.din((sd_hb | sd_vb) ? 24'd0 : {sd_r, sd_g, sd_b}),
+		.hs_in(sd_hs),
+		.vs_in(sd_vs),
+		.de_in(~(sd_hb | sd_vb)),
+		.ce_in(sd_ce),
+		.dout(vga_rgb),
+		.hs_out(vga_hs),
+		.vs_out(vga_vs),
+		.de_out(),
+		.ce_out()
 	);
 `else
 	//YPbPr matrix (component video)

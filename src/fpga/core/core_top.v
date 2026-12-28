@@ -840,9 +840,12 @@ hid_c64 hid (
 	.ps2_mouse     ( hid_mouse )
 );
 
-// The adapter runs on clk_sys. The Y/C build runs it on clk64 (2x, same PLL), for
-// twice the samples per chroma cycle.
+// The adapter runs on clk_sys. The Y/C and VGA builds run it on clk64 (2x, same PLL):
+// twice the samples per chroma cycle, and eight clocks per pixel for the scandoubler.
 `ifdef VIDEO_YC_ONLY
+wire ana_clk = clk64;
+localparam ANA_CLK_HZ = 63_055_908;
+`elsif VIDEO_VGA_ONLY
 wire ana_clk = clk64;
 localparam ANA_CLK_HZ = 63_055_908;
 `else
@@ -1233,6 +1236,10 @@ always @(posedge clk_sys) begin
 	else if (!video_skip) crt_rgb <= osd_video_rgb;
 end
 
+// one pulse per source pixel (7.9 MHz), for the VGA scandoubler
+reg        crt_px = 1'b0;
+always @(posedge clk_sys) crt_px <= video_de && !video_skip;
+
 // analogizer.bin bit 5: the cartridge port is driven only when it is set
 reg analogizer_ena_74 = 1'b0;
 always @(posedge clk_74a)
@@ -1299,7 +1306,11 @@ openFPGA_Pocket_Analogizer #(
 	.CHROMA_ADD                ( 5'd0 ),
 	.CHROMA_MUL                ( 5'd0 ),
 	.PALFLAG                   ( palflag ),
+`ifdef VIDEO_VGA_ONLY
+	.ce_pix                    ( crt_px ),
+`else
 	.ce_pix                    ( crt_ce ),
+`endif
 	.p1_btn_state              ( snac_p1 ),
 	.p1_joy_state              ( ),
 	.p2_btn_state              ( snac_p2 ),

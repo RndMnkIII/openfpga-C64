@@ -6,7 +6,7 @@ Port openFPGA a Analogue Pocket de [C64_MiSTer](https://github.com/MiSTer-devel/
 Commodore 64 del proyecto MiSTer (Sorgelig y colaboradores, basado en el FPGA64 de Peter Wendrich).
 
 > **El soporte para Analogizer está en desarrollo (rama `analogizer`): no está publicado ni probado en
-> hardware.** La compilación RGB actual no cumple timing, así que su bitstream no debe usarse. Las
+> hardware.** Las compilaciones RGB y Y/C cumplen timing; la VGA aún no se ha compilado. Las
 > versiones enlazadas en [Instalación](#instalación) son las del core original, sin Analogizer.
 
 > **Estado del core base: versión preliminar, aún sin probar en hardware.** El bitstream se genera y las
@@ -41,7 +41,7 @@ El adaptador [Analogizer](https://github.com/RndMnkIII/Analogizer) añade vídeo
 
 | Función | Admitido |
 |---|---|
-| Vídeo | RGBS, RGsB y YPbPr (compilación RGB); Y/C PAL y NTSC (compilación Y/C) |
+| Vídeo | RGBS, RGsB y YPbPr (compilación RGB); Y/C PAL y NTSC (compilación Y/C); VGA 31 kHz (RGBHV) con scanlines 0/25/50/75 % o HQ2x, además de RGBS y RGsB (compilación VGA) |
 | Mandos SNAC | DB15, NES, SNES, PC Engine (2 botones, 6 botones, multitap) |
 | Teclado y ratón PS/2 | solos o con mandos NES, SNES o DB15; requiere el adaptador SNAC PS/2 |
 
@@ -49,6 +49,9 @@ La configuración se lee de `Assets/analogizer/common/analogizer.bin`, que gener
 configuración de Analogizer. Elige la salida de vídeo, el mando SNAC, qué jugador controla cada mando y
 si se apaga la pantalla de la Pocket. Los mandos SNAC sustituyen a los mandos 1 y 2 de la Pocket. El
 ratón PS/2 funciona como un 1351. Los mandos de PSX y N64 no están admitidos.
+
+La salida VGA mantiene la frecuencia de refresco del C64: unos 50 Hz en una máquina PAL, que muchos
+monitores VGA rechazan, y unos 60 Hz en NTSC.
 
 ## Teclado PS/2
 
