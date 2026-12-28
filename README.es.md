@@ -41,7 +41,7 @@ El adaptador [Analogizer](https://github.com/RndMnkIII/Analogizer) añade vídeo
 
 | Función | Admitido |
 |---|---|
-| Vídeo | RGBS, RGsB y YPbPr (compilación RGB); Y/C PAL y NTSC (compilación Y/C); VGA 31 kHz (RGBHV) con scanlines 0/25/50/75 % o HQ2x, además de RGBS y RGsB (compilación VGA) |
+| Vídeo | RGBS, RGsB y YPbPr (compilación RGB); Y/C PAL y NTSC (compilación Y/C); VGA 31 kHz (RGBHV) con scanlines 0/25/50/75 %, además de RGBS y RGsB (compilación VGA) |
 | Mandos SNAC | DB15, NES, SNES, PC Engine (2 botones, 6 botones, multitap) |
 | Teclado y ratón PS/2 | solos o con mandos NES, SNES o DB15; requiere el adaptador SNAC PS/2 |
 

@@ -39,7 +39,7 @@ The [Analogizer](https://github.com/RndMnkIII/Analogizer) adapter adds analog vi
 
 | Feature | Supported |
 |---|---|
-| Video | RGBS, RGsB and YPbPr (RGB build); Y/C PAL and NTSC (Y/C build); 31 kHz VGA (RGBHV) with 0/25/50/75 % scanlines or HQ2x, plus RGBS and RGsB (VGA build) |
+| Video | RGBS, RGsB and YPbPr (RGB build); Y/C PAL and NTSC (Y/C build); 31 kHz VGA (RGBHV) with 0/25/50/75 % scanlines, plus RGBS and RGsB (VGA build) |
 | SNAC pads | DB15, NES, SNES, PC Engine (2 buttons, 6 buttons, multitap) |
 | PS/2 keyboard and mouse | alone, or with NES, SNES or DB15 pads; needs the PS/2 SNAC adapter |
 

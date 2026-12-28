@@ -1236,10 +1236,6 @@ always @(posedge clk_sys) begin
 	else if (!video_skip) crt_rgb <= osd_video_rgb;
 end
 
-// one pulse per source pixel (7.9 MHz), for the VGA scandoubler
-reg        crt_px = 1'b0;
-always @(posedge clk_sys) crt_px <= video_de && !video_skip;
-
 // analogizer.bin bit 5: the cartridge port is driven only when it is set
 reg analogizer_ena_74 = 1'b0;
 always @(posedge clk_74a)
@@ -1306,11 +1302,7 @@ openFPGA_Pocket_Analogizer #(
 	.CHROMA_ADD                ( 5'd0 ),
 	.CHROMA_MUL                ( 5'd0 ),
 	.PALFLAG                   ( palflag ),
-`ifdef VIDEO_VGA_ONLY
-	.ce_pix                    ( crt_px ),
-`else
 	.ce_pix                    ( crt_ce ),
-`endif
 	.p1_btn_state              ( snac_p1 ),
 	.p1_joy_state              ( ),
 	.p2_btn_state              ( snac_p2 ),

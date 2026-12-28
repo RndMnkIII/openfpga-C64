@@ -315,7 +315,7 @@ end
 	reg [5:0] Rout, Gout, Bout ;
 	reg HsyncOut, VsyncOut, BLANKnOut ;
 `ifdef VIDEO_VGA_ONLY
-	wire [23:0] vga_rgb;
+	wire [17:0] vga_rgb;
 	wire        vga_hs, vga_vs;
 `elsif VIDEO_YC_ONLY
 `else
@@ -350,10 +350,10 @@ end
 				BLANKnOut = 1'b1;
 			end
 `elsif VIDEO_VGA_ONLY
-			4'h5, 4'h6, 4'h7, 4'h8, 4'h9: begin // RGBHV 31 kHz: scanlines 0/25/50/75 %, HQ2x
-				Rout = vga_rgb[23:18];
-				Gout = vga_rgb[15:10];
-				Bout = vga_rgb[7:2];
+			4'h5, 4'h6, 4'h7, 4'h8, 4'h9: begin // RGBHV 31 kHz: scanlines 0/25/50/75 %
+				Rout = vga_rgb[17:12];
+				Gout = vga_rgb[11:6];
+				Bout = vga_rgb[5:0];
 				HsyncOut = vga_hs;
 				VsyncOut = vga_vs;
 				BLANKnOut = 1'b1;
@@ -403,53 +403,23 @@ end
 		.csync_o(yc_cs)
 	);
 `elsif VIDEO_VGA_ONLY
-	// Scandoubler modes, numbered as in the other Analogizer cores: video_type - 5 is
-	// 0 none, 1 25 %, 2 50 %, 3 75 % scanlines, 4 HQ2x. i_clk must be at least four
-	// times the pixel rate, and ce_pix must rise once per source pixel.
+	// Scandoubler modes, numbered as in the other Analogizer cores: 5 none, 6 25 %,
+	// 7 50 %, 8 75 % scanlines. 9 (HQ2x there) has no filter here and shows as 5.
 	wire [3:0] sc_sel = analogizer_video_type - 4'd5;
-	reg  [2:0] sc_fx;
-	always @(posedge i_clk) sc_fx <= sc_sel[2:0];
+	reg  [1:0] sc_fx;
+	always @(posedge i_clk) sc_fx <= sc_sel[2] ? 2'd0 : sc_sel[1:0];
 
-	wire       vis = ~(Hblank | Vblank);
-	wire       sd_ce, sd_hs, sd_vs, sd_hb, sd_vb;
-	wire [7:0] sd_r, sd_g, sd_b;
-
-	scandoubler_2 #(.LENGTH(LINE_LENGTH), .HALF_DEPTH(0)) sd
+	scandoubler_basic #(.PIX_DIV(8)) sd
 	(
-		.clk_vid(i_clk),
-		.hq2x(sc_fx[2]),
-		.ce_pix(ce_pix),
+		.clk(i_clk),
+		.scanlines(sc_fx),
 		.hs_in(Hsync),
 		.vs_in(Vsync),
-		.hb_in(Hblank),
-		.vb_in(Vblank),
-		.r_in(R & {8{vis}}),
-		.g_in(G & {8{vis}}),
-		.b_in(B & {8{vis}}),
-		.ce_pix_out(sd_ce),
-		.hs_out(sd_hs),
-		.vs_out(sd_vs),
-		.hb_out(sd_hb),
-		.vb_out(sd_vb),
-		.r_out(sd_r),
-		.g_out(sd_g),
-		.b_out(sd_b)
-	);
-
-	scanlines_analogizer #(0) sl
-	(
-		.clk(video_clk),
-		.scanlines(sc_fx[2] ? 2'd0 : sc_fx[1:0]),
-		.din((sd_hb | sd_vb) ? 24'd0 : {sd_r, sd_g, sd_b}),
-		.hs_in(sd_hs),
-		.vs_in(sd_vs),
-		.de_in(~(sd_hb | sd_vb)),
-		.ce_in(sd_ce),
-		.dout(vga_rgb),
+		.blank_in(Hblank | Vblank),
+		.rgb_in({R[7:2], G[7:2], B[7:2]}),
 		.hs_out(vga_hs),
 		.vs_out(vga_vs),
-		.de_out(),
-		.ce_out()
+		.rgb_out(vga_rgb)
 	);
 `else
 	//YPbPr matrix (component video)
