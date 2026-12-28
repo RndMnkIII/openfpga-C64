@@ -23,6 +23,9 @@ PORT 1 / PORT 2); a short press, released before ~0.6 s, opens the keyboard. A c
 in the menu cancels the swap. In mouse mode the D-pad (or a Dock analog stick) drives
 C64_MiSTer's 1351 emulation on port 1. Dock pads 3 and 4 are the user port 4-player adapter, as on MiSTer.
 
+Some games read port 1 and others port 2: hold Select to swap. This works from SNAC pads with a Select
+button too, whatever their assignment.
+
 ## On-screen keyboard
 
 Select opens a 16×5 keyboard at the bottom of the picture (`osk.sv`, 20-pixel cells so it fits the

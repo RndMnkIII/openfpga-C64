@@ -664,6 +664,9 @@ endfunction
 wire        pad3_present = cont3_key_s[31:28] != 4'h0 && cont3_key_s[31:28] != 4'h4 && cont3_key_s[31:28] != 4'h5;
 wire        pad4_present = cont4_key_s[31:28] != 4'h0 && cont4_key_s[31:28] != 4'h4 && cont4_key_s[31:28] != 4'h5;
 
+// With a SNAC pad assigned to P2 only, its Select still opens the keyboard and swaps ports.
+wire [15:0] snac_select = (snac_pads && snac_assign == 4'd1) ? (snac_p1 & 16'h4000) : 16'd0;
+
 // Select opens the on-screen keyboard; Start cycles joystick -> keys -> mouse.
 wire        osk_visible;
 wire  [2:0] osk_row;
@@ -676,7 +679,7 @@ wire        port_swap_t;
 osk_ctrl osk_ctrl (
 	.clk          ( clk_sys ),
 	.reset        ( ~reset_n_s ),
-	.pad          ( cont1_key_s[15:0] ),
+	.pad          ( cont1_key_s[15:0] | snac_select ),
 	.visible      ( osk_visible ),
 	.cur_row      ( osk_row ),
 	.cur_col      ( osk_col ),

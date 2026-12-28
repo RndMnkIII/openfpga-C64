@@ -24,6 +24,9 @@ de ~0,6 s, abre el teclado. Cambiar *Joystick Port* en el menú anula el interca
 cruceta (o un stick analógico del Dock) maneja la emulación del 1351 de C64_MiSTer en el puerto 1. Los
 mandos 3 y 4 del Dock son el adaptador de 4 jugadores del puerto de usuario, como en MiSTer.
 
+Unos juegos leen el puerto 1 y otros el 2: mantén Select para intercambiarlos. También funciona desde los
+mandos SNAC con botón Select, sea cual sea su asignación.
+
 ## Teclado en pantalla
 
 Select abre un teclado de 16×5 en la parte inferior de la imagen (`osk.sv`, celdas de 20 píxeles para que
