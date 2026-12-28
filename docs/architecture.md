@@ -25,7 +25,8 @@ apf_top (Analogue)
 ```
 
 `c64_top.sv` is derived from `c64.sv` and keeps its logic (memory loader, PRG injection and RUN,
-cartridge header parsing, REU, drives, tape, DigiMax, audio mix) as is. Its `status[]` input keeps
+cartridge header parsing, REU, drives, tape, DigiMax, audio mix) as is, except for a
+[PRG over a cartridge](#prg-over-a-cartridge). Its `status[]` input keeps
 c64.sv's bit map, so that logic reads unchanged; `core_top` builds it from the menu registers. When
 updating the submodule, diff `c64.sv` against the version the splice was made from and carry changes over.
 
@@ -95,6 +96,16 @@ While a file streams or an image is prepared (not for D81, which needs no prepar
 `load_kind` and `load_pct` drive the loading screen in `osk_overlay`. The percentage avoids a divider:
 work done is added ×100 to an accumulator, and each time it reaches the total one percent is counted
 (BCD) and the total subtracted.
+
+### PRG over a cartridge
+
+A PRG or T64 resets the C64 and is streamed once the CPU reads `$FFCF`, the KERNAL's input routine that
+BASIC's prompt calls; until then `reset_wait` holds `ioctl_wait`. A cartridge that starts itself never gets
+there, and C64_MiSTer then waits forever. Here that would also block `c64_media`, which handles one file at
+a time: every file picked afterwards, cartridges included, would be ignored. So when the prompt has not come
+2^27 clk_sys cycles (4.2 s) after the reset, `c64_top` detaches the cartridge and resets again, and the
+program loads. The delay has to exceed the slowest boot: a stock KERNAL's RAM test alone takes about 2 s.
+A cartridge that starts BASIC (Epyx FastLoad, Simons' BASIC) stays attached.
 
 ### 1541 write-back
 
@@ -215,7 +226,7 @@ the Pocket drops settings, so there are 15 and `tools/check_json.py` enforces it
 | `0x80000034` | Tape Play/Pause     | any write (status[7] pulse)                         |
 | `0x80000038` | Turbo               | [1:0] status[47:46]: 0 off, 1 C128, 2 smart; [3:2] status[49:48]: 2x/3x/4x |
 
-Bits not listed keep c64.sv's defaults (all 0): loadable System ROM, parallel drive port enabled, drives
+Bits not listed keep c64.sv's defaults (all 0): loadable System ROM, parallel cable Auto, drives
 enabled when a disk is mounted, PRG autorun, tape autoplay.
 
 ## Not ported

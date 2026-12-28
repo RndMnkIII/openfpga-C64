@@ -1,4 +1,4 @@
-// C64_MiSTer's rtl/iec_drive/c1541_logic.sv (submodule fe6dfe5) with a 16 KB RAM board at $4000-$7FFF
+// C64_MiSTer's rtl/iec_drive/c1541_logic.sv (submodule ba3d793) with a 16 KB RAM board at $4000-$7FFF
 // in the 32 KB drive ROM mode: docs/architecture.md, "1541 drive RAM". Keep in step with the original.
 //-------------------------------------------------------------------------------
 //

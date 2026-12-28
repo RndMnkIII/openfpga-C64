@@ -57,7 +57,7 @@ Installer options:
 
 | File                | Slot        | What happens                                                         |
 |---------------------|-------------|----------------------------------------------------------------------|
-| `.prg` `.t64`       | Program     | the C64 resets, the program is put in memory and `RUN` is typed      |
+| `.prg` `.t64`       | Program     | the C64 resets, the program is put in memory and `RUN` is typed; a running game cartridge is removed |
 | `.crt`              | Cartridge   | the C64 restarts with the cartridge; *Reset & Detach Cart* removes it |
 | `.d64` `.g64` `.d81`| Disk        | at the BASIC prompt: loaded and run (autostart); otherwise inserted in drive 8 |
 | `.tap`              | Tape        | at the BASIC prompt: loaded and run (Shift + Run/Stop typed for you)  |

@@ -2,6 +2,8 @@
 #   make            build and run all tests
 #   make prg|t64|crt|tap|boot|turbo   one test (each starts from power-on)
 #   make disk|g64|wb|wb2|wb4|stop|dboot|d81|ntsc   disk and NTSC tests (slow: minutes to an hour of wall time)
+#   make zp|seq     $00/$01 writes; files picked one after the other
+#   make carts      every cartridge of gen_crt.py, CARTJOBS simulations at a time
 #   make full       the default suite and every disk / NTSC test, one simulation each
 #   make TRACE=1 ...        build with FST tracing (use +dump=<from_us>,<to_us> via ARGS)
 # Needs: verilator >= 5, python3, docker (hdlc/ghdl:yosys, only to convert the VHDL).
@@ -12,6 +14,7 @@ W    = work
 OBJ  = obj
 MEDIA = $(CORE)/c64_media.sv
 ARGS ?=
+CARTJOBS ?= 4
 
 VERILOG = \
   $(CORE)/core_top.v $(CORE)/core_bridge_cmd.v $(MEDIA) $(CORE)/c64_top.sv \
@@ -35,7 +38,7 @@ ifdef TRACE
 VFLAGS += --trace-fst
 endif
 
-.PHONY: all run boot prg t64 crt tap turbo disk g64 wb wb2 wb4 stop dboot d81 ntsc full clean vhdl
+.PHONY: all run boot prg t64 crt tap turbo zp seq carts disk g64 wb wb2 wb4 stop dboot d81 ntsc full clean vhdl
 all: run
 
 $(W)/vhdl.stamp: gen_sid.py gen_drive.py gen_disk.py gen_vhdl.py ghdl_conv.sh post_ghdl.py $(CORE)/c1541_logic.sv $(CORE)/cpu_6510.vhd $(wildcard $(C64)/*.vhd) $(wildcard $(C64)/t65/*.vhd)
@@ -55,11 +58,24 @@ $(W)/$(OBJ)/sim_system: $(W)/vhdl.stamp $(VERILOG) $(wildcard $(CORE)/*.svh)
 run: $(W)/$(OBJ)/sim_system
 	$(W)/$(OBJ)/sim_system $(ARGS)
 
-boot prg t64 crt tap turbo disk g64 wb wb2 wb4 stop dboot d81 ntsc: $(W)/$(OBJ)/sim_system
+boot prg t64 crt tap turbo zp disk g64 wb wb2 wb4 stop dboot d81 ntsc: $(W)/$(OBJ)/sim_system
 	$(W)/$(OBJ)/sim_system +test=$@ $(ARGS)
+
+$(W)/crt/list: gen_crt.py
+	python3 gen_crt.py
+
+seq: $(W)/$(OBJ)/sim_system $(W)/crt/list
+	$(W)/$(OBJ)/sim_system +test=seq $(ARGS)
+
+carts: $(W)/$(OBJ)/sim_system $(W)/crt/list
+	xargs -P $(CARTJOBS) -L 1 sh -c '$(W)/$(OBJ)/sim_system +test=cart +crt=$(W)/crt/$$0.hex +crtsize=$$1 > $(W)/crt/$$0.log' < $(W)/crt/list
+	@fail=0; while read n s; do if grep -q ' 0 failed; SDRAM model: 0 ' $(W)/crt/$$n.log; then echo "$$n OK"; else echo "$$n FAILED (work/crt/$$n.log)"; fail=1; fi; done < $(W)/crt/list; exit $$fail
 
 full:
 	$(MAKE) run
+	$(MAKE) zp
+	$(MAKE) seq
+	$(MAKE) carts
 	for t in disk g64 wb wb2 wb4 stop dboot d81 ntsc; do $(MAKE) $$t || exit 1; done
 
 clean:

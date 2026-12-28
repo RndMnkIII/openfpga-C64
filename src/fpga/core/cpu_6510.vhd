@@ -13,7 +13,7 @@
 -- Adds 8 bit I/O port mapped at addresses $0000 to $0001
 --
 -- -----------------------------------------------------------------------
--- C64_MiSTer's rtl/cpu_6510.vhd (submodule fe6dfe5) with the STOP check fix: docs/architecture.md,
+-- C64_MiSTer's rtl/cpu_6510.vhd (submodule ba3d793) with the STOP check fix: docs/architecture.md,
 -- "DolphinDOS STOP check". Keep in step with the original.
 -- -----------------------------------------------------------------------
 

@@ -1,7 +1,9 @@
 // Full-system testbench: core_top (the Pocket top) with a model of the Analogue APF host/target
 // command side, a 16-bit SDR SDRAM model and the real C64 machine. See README.md.
 //
-// Plusargs: +test=all|boot|prg|t64|crt|tap   (default all, in that order, one boot)
+// Plusargs: +test=all|boot|prg|t64|crt|zp|tap   (default all, in that order, one boot)
+//           +test=cart +crt=<hex> +crtsize=<bytes>   one gen_crt.py cartridge, picked right after power-on
+//           +test=vice +prg=<hex> +prgsize=<bytes>   a VICE testprog: its $D7FF result, $00 = passed
 //           +dump_from=<us> +dump_to=<us>  FST (needs a TRACE=1 build) of the media / bridge / c64_top signals
 //           +order=0|1                   boot order: 0 = reset-exit, datatable, all-complete (task text)
 //                                                    1 = datatable, all-complete, reset-exit
@@ -141,8 +143,8 @@ task automatic apf_host(input [15:0] cmd, input [31:0] p0, input [31:0] p1);
 endtask
 
 // ---------------------------------------------------------------- files behind the data slots
-reg [7:0] slot_data [0:5][0:1048575];
-reg [7:0] filebuf [0:1048575];
+reg [7:0] slot_data [0:5][0:2097151];
+reg [7:0] filebuf [0:2097151];
 integer   wr_cmds = 0, wr_bytes = 0;
 integer   slot_len  [0:5];
 integer   target_cmds = 0, target_bytes = 0;
@@ -684,6 +686,126 @@ task automatic test_crt;
 	end
 endtask
 
+// a cartridge from gen_crt.py: it checks its own banks and writes $AA $55, or $EE and the bank, to $02A7
+task automatic test_cart;
+	string f;
+	integer size, k, dl0;
+	begin
+		if (!$value$plusargs("crt=%s", f) || !$value$plusargs("crtsize=%d", size)) begin $display("needs +crt= and +crtsize="); $finish; end
+		$display("== CARTRIDGE %0s (%0d bytes) ==", f, size);
+		quiet = 1;
+		load_hex(1, f, size);
+		dl0 = ioctl_dl_cnt;
+		apf_set_slot(1, size);
+		abort_if_idle(dl0);
+		for (k = 0; k < 6000 && !(dut.c64.cart_attached && !dut.ioctl_download && dut.media.state == 6'd1); k = k + 1) apf_run_us(1000);
+		check(dut.c64.cart_attached, "cartridge attached");
+		$display("   type %0d EXROM %0d GAME %0d, %0d CHIP packets, loaded at %0.0f ms", dut.c64.cart_id, dut.c64.cart_exrom,
+			dut.c64.cart_game, dut.c64.cartridge.bank_cnt, $realtime / 1e9);
+		for (k = 0; k < 900 && !(pk(25'h2A7) == 8'hAA && pk(25'h2A8) == 8'h55) && pk(25'h2A7) != 8'hEE; k = k + 1) apf_run_us(1000);
+		check(pk(25'h2A7) == 8'hAA && pk(25'h2A8) == 8'h55, "cartridge code ran and read all its banks");
+		if (!(pk(25'h2A7) == 8'hAA && pk(25'h2A8) == 8'h55)) begin
+			$display("   $02A7/8 = %h %h", pk(25'h2A7), pk(25'h2A8));
+			dump_state("cartridge failed");
+		end
+		check(sdr.err == 0, "no SDRAM protocol errors");
+	end
+endtask
+
+// a CPU write to $00/$01 stores the VIC-II's phi1 byte in RAM: with the display off and $3F00-$3FFF and
+// the sprite pointers filled with $C9, every phi1 fetch reads $C9
+task automatic test_zp;
+	integer k, n;
+	reg [7:0] c [0:127];
+	begin
+		$display("== TEST: CPU writes to $0000/$0001 ==");
+		build_prg(0, 0, 8'h00, 8'h00);
+		n = 15;                                                          // machine code at $080D, after the SYS line
+		c[0]=8'h78; c[1]=8'hA9; c[2]=8'h0B; c[3]=8'h8D; c[4]=8'h11; c[5]=8'hD0;      // SEI, $D011 = $0B
+		c[6]=8'hA9; c[7]=8'hC9; c[8]=8'hA2; c[9]=8'h00;                              // LDA #$C9, LDX #0
+		c[10]=8'h9D; c[11]=8'h00; c[12]=8'h3F; c[13]=8'hE8; c[14]=8'hD0; c[15]=8'hFA; // fill $3F00
+		c[16]=8'hA2; c[17]=8'h07; c[18]=8'h9D; c[19]=8'hF8; c[20]=8'h07; c[21]=8'hCA; c[22]=8'h10; c[23]=8'hFA; // $07F8-$07FF
+		c[24]=8'hAD; c[25]=8'h12; c[26]=8'hD0; c[27]=8'hD0; c[28]=8'hFB;              // wait for lines 0, 256: display off from here
+		c[29]=8'hAD; c[30]=8'h12; c[31]=8'hD0; c[32]=8'hF0; c[33]=8'hFB;
+		c[34]=8'hAD; c[35]=8'h12; c[36]=8'hD0; c[37]=8'hD0; c[38]=8'hFB;
+		c[39]=8'hA9; c[40]=8'h2F; c[41]=8'h85; c[42]=8'h00;                          // $00 = $2F
+		c[43]=8'hA9; c[44]=8'h35; c[45]=8'h85; c[46]=8'h01;                          // $01 = $35 (BASIC off)
+		c[47]=8'hA9; c[48]=8'h5A; c[49]=8'h85; c[50]=8'h02;                          // $02 = $5A, an ordinary write
+		c[51]=8'hA5; c[52]=8'h01; c[53]=8'h8D; c[54]=8'h01; c[55]=8'hC0;             // $C001 = port read back
+		c[56]=8'hA9; c[57]=8'hAA; c[58]=8'h8D; c[59]=8'h00; c[60]=8'hC0;             // $C000 = done
+		c[61]=8'h4C; c[62]=8'h4A; c[63]=8'h08;                                       // JMP *
+		for (k = 0; k < 64; k = k + 1) slot_data[0][n - 1 + k] = c[k];
+		slot_len[0] = n - 1 + 64;
+		sdr.poke8(25'hC000, 8'h00);
+		apf_set_slot(0, slot_len[0]);
+		for (k = 0; k < 5000 && pk(25'hC000) != 8'hAA; k = k + 1) apf_run_us(1000);
+		check(pk(25'hC000) == 8'hAA, "program ran");
+		$display("   RAM $00 = %h $01 = %h $02 = %h, port $01 = %h", pk(0), pk(1), pk(2), pk(25'hC001));
+		check(pk(0) == 8'hC9 && pk(1) == 8'hC9, "RAM $00/$01 hold the VIC-II's phi1 byte");
+		check(pk(2) == 8'h5A, "a write to $02 stores the CPU's byte");
+		check(pk(25'hC001) == 8'h35, "the 6510 port took the CPU's byte");
+	end
+endtask
+
+// files picked one after the other, as a user browsing does: PRG, cartridge, PRG over the running cartridge, cartridge
+task automatic pick_and_wait(input integer slot, input [15:0] sig, input integer ms, input [8*72-1:0] what);
+	integer k, dl0;
+	begin
+		sdr.poke8(sig, 8'h00); sdr.poke8(sig + 16'd1, 8'h00);
+		dl0 = ioctl_dl_cnt;
+		apf_set_slot(slot, slot_len[slot]);
+		for (k = 0; k < ms && !(ioctl_dl_cnt > dl0 && !dut.ioctl_download && pk(sig) == 8'hAA && pk(sig + 16'd1) == 8'h55); k = k + 1) apf_run_us(1000);
+		check(pk(sig) == 8'hAA && pk(sig + 16'd1) == 8'h55, what);
+		if (!(pk(sig) == 8'hAA && pk(sig + 16'd1) == 8'h55)) begin
+			$display("   ioctl_download=%b reset_wait=%b media.state=%0d pending=%b cart_attached=%b", dut.ioctl_download,
+				dut.c64.reset_wait, dut.media.state, dut.media.pending, dut.c64.cart_attached);
+		end
+	end
+endtask
+
+task automatic test_seq;
+	string f;
+	integer v;
+	begin
+		$display("== TEST: files picked one after the other ==");
+		quiet = 1;
+		if ($value$plusargs("reu=%d", v))   apf_wr(32'h80000020, v);
+		if ($value$plusargs("turbo=%d", v)) apf_wr(32'h80000038, v);
+		if ($value$plusargs("sid2=%d", v))  apf_wr(32'h80000018, v);
+		if ($value$plusargs("model=%d", v)) apf_wr(32'h80000008, v);
+		apf_run_us(1000);
+		build_prg(0, 0, 8'hAA, 8'h55);
+		load_hex(1, "work/crt/ocean128.hex", 131392);
+		pick_and_wait(0, 16'hC000, 2500, "PRG at the prompt");
+		pick_and_wait(1, 16'h02A7, 1500, "cartridge after a PRG");
+		pick_and_wait(0, 16'hC000, 6500, "PRG while a cartridge runs");
+		pick_and_wait(1, 16'h02A7, 1500, "cartridge after that PRG");
+	end
+endtask
+
+reg [7:0] d7ff = 8'h00;
+integer   d7ff_n = 0, d7ff_bad = 0;
+always @(posedge dut.clk_sys)
+	if (dut.c64.ram_we && dut.c64.c64_addr == 16'hD7FF && dut.c64.fpga64.cpu_cyc_s[1]) begin
+		d7ff <= dut.c64.c64_data_out; d7ff_n <= d7ff_n + 1;
+		if (dut.c64.c64_data_out != 8'h00) d7ff_bad <= d7ff_bad + 1;
+	end
+
+task automatic test_vice;
+	string f;
+	integer size, k;
+	begin
+		if (!$value$plusargs("prg=%s", f) || !$value$plusargs("prgsize=%d", size)) begin $display("needs +prg= and +prgsize="); $finish; end
+		$display("== VICE testprog %0s ==", f);
+		load_hex(0, f, size);
+		quiet = 1;
+		apf_set_slot(0, size);
+		for (k = 0; k < 4000 && d7ff_n < 6; k = k + 1) apf_run_us(1000);
+		$display("   $D7FF written %0d times, %0d of them a failure code (last %h)", d7ff_n, d7ff_bad, d7ff);
+		check(d7ff_n >= 6 && d7ff_bad == 0, "testprog reports success");
+	end
+endtask
+
 task automatic test_tap;
 	integer k, tl0, dl0;
 	begin
@@ -1025,7 +1147,7 @@ initial begin
 	if (testsel == "stop") test_disk(9);
 	if (testsel == "dboot") test_disk(3);
 	if (testsel == "d81") test_disk(4);
-	if (testsel == "all" || testsel == "boot" || testsel == "prg" || testsel == "t64" || testsel == "crt" || testsel == "tap" || testsel == "turbo")
+	if (testsel == "all" || testsel == "boot" || testsel == "prg" || testsel == "t64" || testsel == "crt" || testsel == "tap" || testsel == "turbo" || testsel == "zp" || testsel == "vice" || testsel == "seq")
 		test_boot;
 	if (fails == 0 && (testsel == "all" || testsel == "turbo")) test_turbo;
 	if (fails == 0 && (testsel == "all" || testsel == "prg")) begin
@@ -1034,6 +1156,10 @@ initial begin
 	end
 	if (fails == 0 && (testsel == "all" || testsel == "t64")) test_t64(3, 8'h64, 8'h5A, "wrong end address");
 	if (fails == 0 && (testsel == "all" || testsel == "crt")) test_crt;
+	if (testsel == "cart") test_cart;
+	if (fails == 0 && testsel == "vice") test_vice;
+	if (fails == 0 && testsel == "seq") test_seq;
+	if (fails == 0 && testsel == "zp") test_zp;
 	if (fails == 0 && (testsel == "all" || testsel == "tap")) test_tap;
 
 	$display("\n== SUMMARY: %0d checks passed, %0d failed; SDRAM model: %0d protocol errors, PSRAM model: %0d ==", passes, fails, sdr.err, psr.err);

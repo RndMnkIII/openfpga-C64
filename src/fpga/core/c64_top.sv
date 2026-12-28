@@ -159,6 +159,8 @@ reg reset_n;
 reg reset_wait = 0;
 reg ntsc_prev = 0;
 
+wire prg_detach;
+
 always @(posedge clk_sys) begin
 	integer reset_counter;
 	reg old_download;
@@ -176,6 +178,10 @@ always @(posedge clk_sys) begin
 	if (reset_req | status[0] | status[17] | !pll_locked | (ntsc_prev != ntsc)) begin
 		if(reset_req) do_erase <= 1;
 		reset_counter <= 100000;
+	end
+	else if (prg_detach) begin
+		do_erase <= 1;
+		reset_counter <= 255;
 	end
 	else if(~old_download & ioctl_download & load_prg & ~status[50]) begin
 		do_erase <= 1;
@@ -411,6 +417,12 @@ localparam CRT_ADDR = 25'h0200000;
 wire cart_ezfl = cart_attached && (cart_id == 32 || cart_id ==33);
 reg ext_crt = 0;
 
+// A PRG waits for the BASIC prompt, which a cartridge that starts itself never reaches: detach it.
+// docs/architecture.md, "PRG over a cartridge".
+reg [27:0] prompt_wait = 0;
+assign     prg_detach = prompt_wait[27];
+always @(posedge clk_sys) prompt_wait <= (reset_wait & cart_attached & reset_n & ~prg_detach) ? prompt_wait + 1'd1 : 28'd0;
+
 always @(posedge clk_sys) begin
 	reg  [4:0] erase_to;
 	reg        old_download;
@@ -566,7 +578,7 @@ always @(posedge clk_sys) begin
 	start_strk  <= old_meminit & ~inj_meminit;
 	
 	old_st0 <= status[17];
-	if (~old_st0 & status[17]) cart_attached <= 0;
+	if ((~old_st0 & status[17]) | prg_detach) cart_attached <= 0;
 	
 	if (!erasing && force_erase) begin
 		erasing <= 1;
@@ -896,6 +908,8 @@ assign sd_wr[1] = 1'b0;
 assign drive_led[1] = 1'b0;
 assign drive_we[1] = 1'b0;
 
+wire par_on = (status[98:97] == 1);
+
 iec_drive #(.DRIVES(1)) iec_drive
 (
 	.clk(clk_sys),
@@ -923,6 +937,7 @@ iec_drive #(.DRIVES(1)) iec_drive
 	.out_we(drive_we[0]),
 	.disk_ready(disk_ready),
 
+	.par_force(par_on),
 	.par_data_i(drive_par_i),
 	.par_stb_i(drive_stb_i),
 	.par_data_o(drive_par_o),
@@ -971,7 +986,7 @@ always @(posedge clk_sys) begin
 	end
 end
 
-wire disk_parport = ~status[44];
+wire disk_parport = (status[98:97] == 0) | par_on;
 
 reg disk_access;
 always @(posedge clk_sys) begin
@@ -1292,7 +1307,7 @@ always_comb begin
 	drive_par_i = 8'hFF;
 	drive_stb_i = 1;
 
-	if(disk_parport & disk_access) begin
+	if(par_on | (disk_parport & disk_access)) begin
 		drive_par_i = pb_o;
 		drive_stb_i = pc2_n_o;
 		pb_i        = drive_par_o;
