@@ -1,9 +1,15 @@
-# Commodore 64 for Analogue Pocket
+# Commodore 64 for Analogue Pocket, with Analogizer support
+
+**English** · [Español](README.es.md)
 
 An openFPGA port of [C64_MiSTer](https://github.com/MiSTer-devel/C64_MiSTer), the MiSTer project's
 Commodore 64 core (Sorgelig and contributors, built on Peter Wendrich's FPGA64), to the Analogue Pocket.
 
-> **Status: early pre-release, not yet tested on hardware.** The bitstream builds, and the
+> **Analogizer support is work in progress (branch `analogizer`): not released and not tested on
+> hardware.** The current RGB build does not meet timing, so its bitstream must not be used. The releases
+> linked under [Installing](#installing) are those of the original core, without Analogizer support.
+
+> **Status of the base core: early pre-release, not yet tested on hardware.** The bitstream builds, and the
 > Pocket-specific parts are tested in simulation (see [Tests](#tests)). If something goes wrong, see
 > [Troubleshooting](#troubleshooting) and please [open an issue](https://github.com/defgenx/openfpga-C64/issues).
 
@@ -26,6 +32,34 @@ Commodore 64 core (Sorgelig and contributors, built on Peter Wendrich's FPGA64),
   ![On-screen keyboard](docs/osk.png)
 
 * Dock USB keyboard and mouse
+
+## Analogizer
+
+The [Analogizer](https://github.com/RndMnkIII/Analogizer) adapter adds analog video and SNAC ports.
+
+| Feature | Supported |
+|---|---|
+| Video | RGBS, RGsB and YPbPr (RGB build); Y/C PAL and NTSC (Y/C build) |
+| SNAC pads | DB15, NES, SNES, PC Engine (2 buttons, 6 buttons, multitap) |
+| PS/2 keyboard and mouse | alone, or with NES, SNES or DB15 pads; needs the PS/2 SNAC adapter |
+
+Settings are read from `Assets/analogizer/common/analogizer.bin`, written by the Analogizer
+configuration tool. It selects the video output, the SNAC controller, which player each pad drives and
+whether the Pocket screen is blanked. SNAC pads replace the Pocket's pads 1 and 2. The PS/2 mouse works as
+a 1351. PSX and N64 pads are not supported.
+
+## PS/2 keyboard
+
+Keys are mapped by physical position, as on MiSTer. The sheets below show the C64 keyboard, what each key
+of a US or Spanish PS/2 keyboard sends, and useful combinations.
+
+![C64 keyboard](docs/img/keyboard/c64_keyboard_en.png)
+
+![US PS/2 keyboard](docs/img/keyboard/ps2_us_en.png)
+
+![Spanish PS/2 keyboard](docs/img/keyboard/ps2_spanish_en.png)
+
+![Useful key combinations](docs/img/keyboard/c64_combos_en.png)
 
 ## Installing
 
@@ -190,7 +224,7 @@ checks they run. What is converted or stubbed: [sim/system/README.md](sim/system
 * One drive (8) instead of MiSTer's two, and no OPL2 Sound Expander: with both, the core needs ~20% more
   logic than the Pocket's FPGA has. Two-disk games are played by swapping disks in drive 8.
 * No 1571 / `.d71`, no EasyFlash saving back to the `.crt`. A `.t64` loads only its first program.
-* No user port RS-232, no paddles, no external IEC.
+* No user port RS-232, no external IEC. Paddles are emulated with a Dock stick or the D-pad (*Pots*).
 * The RTC is set once at boot (used by GEOS with the CP-Clock F83 driver).
 
 ## Documentation
