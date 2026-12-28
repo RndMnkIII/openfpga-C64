@@ -811,6 +811,16 @@ hid_c64 hid (
 	.ps2_mouse     ( hid_mouse )
 );
 
+// The adapter runs on clk_sys. The Y/C build runs it on clk64 (2x, same PLL), for
+// twice the samples per chroma cycle.
+`ifdef VIDEO_YC_ONLY
+wire ana_clk = clk64;
+localparam ANA_CLK_HZ = 63_055_908;
+`else
+wire ana_clk = clk_sys;
+localparam ANA_CLK_HZ = 31_527_954;
+`endif
+
 // SNAC PS/2 keyboard and mouse, merged with the Dock / pad / on-screen keyboard
 wire        ps2_code_new, snac_mouse_valid, snac_mouse_ready, snac_mouse_on;
 wire  [7:0] ps2_code;
@@ -820,7 +830,7 @@ wire signed [8:0] snac_mouse_dx, snac_mouse_dy;
 snac_ps2_c64 snac_ps2 (
 	.clk           ( clk_sys ),
 	.reset         ( ~reset_n_s ),
-	.clk_in        ( clk_sys ),
+	.clk_in        ( ana_clk ),
 	.snac_type     ( snac_type ),
 	.kbd_new       ( ps2_code_new ),
 	.kbd_code      ( ps2_code ),
@@ -1204,16 +1214,32 @@ wire        pocket_blank = pocket_blank_cfg && analogizer_ena_s;
 wire  [4:0] snac_type_cfg;
 assign      snac_type = analogizer_ena_s ? snac_type_cfg : 5'h00;
 
+// Y/C encoder (used only by the VIDEO_YC_ONLY build). The raster and the clock follow
+// the core's "Video" setting while it runs (ntsc_r), so the encoder's numbers do too.
+// The chroma standard is PAL on a PAL machine; on NTSC, analogizer.bin picks
+// NTSC (3) or PAL (4, i.e. PAL60).
+wire        ana_ntsc;
+synch_3 s_ana_ntsc(ntsc_r, ana_ntsc, ana_clk);
+wire  [3:0] video_type_cfg;
+wire        palflag = (video_type_cfg == 4'h4) || !ana_ntsc;
+// Fsc * 2^40 / clk64 (63.055908 MHz PAL, 65.454601 MHz NTSC)
+localparam [39:0] INC_PAL   = 40'd77309415141;  // 4.43361875 MHz on the PAL clock
+localparam [39:0] INC_PAL60 = 40'd74476365772;  // 4.43361875 MHz on the NTSC clock
+localparam [39:0] INC_NTSC  = 40'd60129550543;  // 3.579545 MHz on the NTSC clock
+wire [39:0] chroma_phase_inc = !ana_ntsc ? INC_PAL : palflag ? INC_PAL60 : INC_NTSC;
+// colour burst, in ana_clk cycles: {start, NTSC end, PAL end}
+wire [26:0] colorburst_range = ana_ntsc ? {7'd69, 10'd229, 10'd212} : {7'd67, 10'd221, 10'd204};
+
 openFPGA_Pocket_Analogizer #(
-	.MASTER_CLK_FREQ           ( 31_527_954 ),
+	.MASTER_CLK_FREQ           ( ANA_CLK_HZ ),
 	.LINE_LENGTH               ( 512 ),
 	.ADDRESS_ANALOGIZER_CONFIG ( 8'hF7 )
 ) analogizer (
 	.clk_74a                   ( clk_74a ),
-	.i_clk                     ( clk_sys ),
+	.i_clk                     ( ana_clk ),
 	.i_rst_apf                 ( ~reset_n ),
 	.i_rst_core                ( ~reset_n ),
-	.video_clk                 ( clk_sys ),
+	.video_clk                 ( ana_clk ),
 	.R                         ( crt_rgb[23:16] ),
 	.G                         ( crt_rgb[15:8] ),
 	.B                         ( crt_rgb[7:0] ),
@@ -1233,14 +1259,14 @@ openFPGA_Pocket_Analogizer #(
 	.analogizer_ena_out        ( ),
 	.snac_game_cont_type_out   ( snac_type_cfg ),
 	.snac_cont_assignment_out  ( snac_assign ),
-	.analogizer_video_type_out ( ),
+	.analogizer_video_type_out ( video_type_cfg ),
 	.pocket_blank_screen_out   ( pocket_blank_cfg ),
 	.analogizer_osd_out        ( ),
-	.CHROMA_PHASE_INC          ( 40'd0 ),
-	.COLORBURST_RANGE          ( 27'd0 ),
+	.CHROMA_PHASE_INC          ( chroma_phase_inc ),
+	.COLORBURST_RANGE          ( colorburst_range ),
 	.CHROMA_ADD                ( 5'd0 ),
 	.CHROMA_MUL                ( 5'd0 ),
-	.PALFLAG                   ( 1'b0 ),
+	.PALFLAG                   ( palflag ),
 	.ce_pix                    ( crt_ce ),
 	.p1_btn_state              ( snac_p1 ),
 	.p1_joy_state              ( ),

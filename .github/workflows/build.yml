@@ -12,10 +12,20 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        video: [rgb, yc]
+    name: build (${{ matrix.video }})
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      - name: Select the Y/C video backend
+        if: matrix.video == 'yc'
+        run: |
+          echo 'set_global_assignment -name VERILOG_MACRO "VIDEO_YC_ONLY=1"' >> src/fpga/ap_core.qsf
 
       - name: Compile and package
         run: ./build.sh
@@ -27,7 +37,7 @@ jobs:
           {
             for f in "$out/ap_core.fit.summary" "$out/ap_core.sta.summary"; do
               [ -f "$f" ] || continue
-              echo "### $(basename "$f")"
+              echo "### ${{ matrix.video }}: $(basename "$f")"
               echo '```'
               cat "$f"
               echo '```'
@@ -47,7 +57,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: c64-build
+          name: c64-build-${{ matrix.video }}
           path: |
             report.md
             defgenx.C64.zip
