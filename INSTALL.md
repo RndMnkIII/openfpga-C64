@@ -1,5 +1,7 @@
 # Installing the Commodore 64 core on the Analogue Pocket
 
+**English** · [Español](INSTALL.es.md)
+
 ## 1. Copy the core to the microSD card
 
 **The easy way:** put the microSD card in your computer and run the installer, from a clone of the repo

@@ -78,8 +78,8 @@ sustituir cualquier fichero que ya esté en ella** (`[y]es / [N]o / [a]ll / [s]k
 tuyo). También puedes descomprimir `defgenx.C64.zip` en la raíz de la tarjeta.
 
 En la Pocket: *openFPGA → Commodore 64*. Arranca en BASIC. Pon tus ficheros en `Assets/c64/common/` y
-cárgalos desde *Core Settings → Program / Cartridge / Disk / Tape*. Guía completa (en inglés):
-**[INSTALL.md](INSTALL.md)**.
+cárgalos desde *Core Settings → Program / Cartridge / Disk / Tape*. Guía completa:
+**[INSTALL.es.md](INSTALL.es.md)**.
 
 Opciones del instalador:
 
@@ -133,8 +133,8 @@ responde, **mantén Select** un momento: el mando pasa al otro puerto (lo confir
 *Joystick Port* fija en el menú el puerto inicial. Un segundo mando en el Dock usa el otro puerto. En el
 teclado en pantalla CTRL, SHIFT y C= son pegajosas: pulsa SHIFT y luego la tecla. `RS` es Run/Stop, `RE`
 Restore, `HM` Clr/Home, `DL` Inst/Del, `SL` Shift Lock. En el Dock, un teclado USB funciona como el del C64
-(Esc = Run/Stop, Tab = C=, F11 = Restore, Home = Clr/Home). Detalles (en inglés):
-[docs/input.md](docs/input.md).
+(Esc = Run/Stop, Tab = C=, F11 = Restore, Home = Clr/Home). Detalles:
+[docs/input.es.md](docs/input.es.md).
 
 ## Ajustes del core
 
@@ -236,11 +236,9 @@ elegidos en ejecución y comprueba que funcionan. Qué se convierte o sustituye 
 
 ## Documentación
 
-En inglés:
-
-* [docs/architecture.md](docs/architecture.md): cómo se sustituyó la estructura de MiSTer, flujo de medios, mapa de ajustes
-* [docs/video.md](docs/video.md): ventanas medidas del VIC-II y modos del escalador
-* [docs/input.md](docs/input.md): controles, traducción de teclado/ratón del Dock, teclado en pantalla
+* [docs/architecture.es.md](docs/architecture.es.md): cómo se sustituyó la estructura de MiSTer, flujo de medios, mapa de ajustes
+* [docs/video.es.md](docs/video.es.md): ventanas medidas del VIC-II y modos del escalador
+* [docs/input.es.md](docs/input.es.md): controles, traducción de teclado/ratón del Dock, teclado en pantalla
 
 ## Créditos y licencia
 

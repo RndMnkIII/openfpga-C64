@@ -1,5 +1,7 @@
 # Video
 
+**English** · [Español](video.es.md)
+
 The APF video clock is clk_sys (31.53 MHz PAL, 32.73 MHz NTSC), the C64's own master clock. The VIC-II
 puts out one pixel every 4 clocks; `c64_video` samples it 2 clocks after the `hblank` fall and every 4
 clocks after that, and marks the other 3 clocks `video_skip`.

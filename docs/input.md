@@ -1,5 +1,7 @@
 # Input
 
+**English** · [Español](input.es.md)
+
 ## Pocket pads
 
 | Button  | Joystick (default)   | Keys        | Mouse            | Keyboard shown      |
@@ -73,4 +75,4 @@ unchanged:
 
 ## Not supported
 
-Paddles; two simultaneous non-modifier keys from the on-screen keyboard.
+Two simultaneous non-modifier keys from the on-screen keyboard.

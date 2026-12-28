@@ -1,5 +1,7 @@
 # Architecture
 
+**English** · [Español](architecture.es.md)
+
 This core is [C64_MiSTer](https://github.com/MiSTer-devel/C64_MiSTer) with a new board layer for the
 Analogue Pocket. The machine — everything under `rtl/` (FPGA64, 6510, VIC-II, CIAs, SIDs, cartridge,
 REU, tape, 1541/1581 drives) — is used as a git submodule pinned in `src/fpga/C64_MiSTer`, unmodified.
@@ -236,7 +238,7 @@ enabled when a disk is mounted, PRG autorun, tape autoplay.
 `sd_*` ports read as idle) and no OPL3. `c64_media` still handles a second drive (slot 3), as the media test
 shows, should a smaller drive build make room for it.
 
-User port RS-232 (UP9600 / VIC-1011), external IEC and SNAC, paddles, EasyFlash save-back
+User port RS-232 (UP9600 / VIC-1011), external IEC, EasyFlash save-back
 (`ioctl_upload`), the tape ADC input, all but the first program of a `.t64` (`convert-t64` /
 `tools/t64_to_prg.py` extracts them all on a computer) and the drive overlay's DDRAM
 debug view are tied off in `c64_top.sv` / `core_top.v`.
