@@ -152,6 +152,14 @@ RAM and the standard KERNAL (it has no `BIT $91`) are not affected. The rest of 
 when updating the submodule, diff `rtl/cpu_6510.vhd` against the version named at the top of the copy and
 carry changes over.
 
+### Shared drive CPU
+
+There is one drive, number 8, and it is a 1541 or a 1581 depending on the mounted image. Both have a
+6502 and a 6522 VIA, so the Pocket port builds one `T65` and one VIA in `core/iec_drive.sv` and hands
+them to whichever drive is active; the other is held in reset. The VIA clock edges and the CPU enable
+follow the active drive, and a change of image type resets the newcomer. The drive files in `core/`
+are copies of the MiSTer ones with the CPU and VIA taken out. This only works with a single drive.
+
 ## Memory
 
 C64 RAM, cartridges (`0x200000`), tapes (`0x400000`) and the REU (`0x1000000`) live in the Pocket's

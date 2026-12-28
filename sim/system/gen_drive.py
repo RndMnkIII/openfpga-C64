@@ -9,7 +9,8 @@ import os, re, shutil
 here = os.path.dirname(os.path.abspath(__file__))
 src = os.path.normpath(os.path.join(here, '../../src/fpga/C64_MiSTer/rtl/iec_drive'))
 core = os.path.normpath(os.path.join(here, '../../src/fpga/core'))
-OVERRIDES = ('c1541_logic.sv',)   # the core's own copies of these replace the submodule's
+OVERRIDES = ('c1541_logic.sv', 'iec_drive.sv', 'c1541_multi.sv', 'c1541_drv.sv',
+             'c1581_multi.sv', 'c1581_drv.sv')   # the core's own copies of these replace the submodule's
 dst = os.path.join(here, 'work/drive')
 rom = os.path.join(here, 'work/roms')
 vh = os.path.join(here, 'work/vhdl')
@@ -56,12 +57,6 @@ for f in os.listdir(src):
             old = '(* ram_init_file = INITFILE *) reg [DATAWIDTH-1:0] ram[1<<ADDRWIDTH];'
             assert old in t
             t = t.replace(old, 'reg [DATAWIDTH-1:0] ram[1<<ADDRWIDTH];\ninitial if (INITFILE != " ") $readmemh(INITFILE, ram);')
-        if f == 'c1581_drv.sv':
-            # c1581_drv leaves T65's rdy / abort_n / nmi_n / so_n open and relies on their VHDL
-            # defaults ('1'), which Verilator (2-state, open inputs = 0) does not apply
-            old = '\t.irq_n(cia_irq_n & ~via_irq),'
-            assert old in t
-            t = t.replace(old, old + "\n\t.rdy(1'b1),\n\t.abort_n(1'b1),\n\t.nmi_n(1'b1),\n\t.so_n(1'b1),")
         open(os.path.join(dst, f), 'w').write(t)
 shutil.copy(os.path.join(src, 'iecdrv_via6522.vhd'), vh)
 print('drive prepared')

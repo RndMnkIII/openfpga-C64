@@ -158,6 +158,15 @@ que RUN/STOP sigue deteniendo un LOAD o SAVE de DolphinDOS. No se escribe en RAM
 es de C64_MiSTer: al actualizar el submódulo, compara `rtl/cpu_6510.vhd` con la versión indicada al
 principio de la copia y traslada los cambios.
 
+### CPU de unidad compartida
+
+Hay una sola unidad, la 8, que es una 1541 o una 1581 según la imagen montada. Ambas tienen un 6502
+y una VIA 6522, así que el port de Pocket construye un único `T65` y una única VIA en
+`core/iec_drive.sv` y se los entrega a la unidad activa; la otra queda en reset. Los flancos de reloj
+de la VIA y la habilitación de la CPU siguen a la unidad activa, y un cambio de tipo de imagen
+reinicia la que entra. Los ficheros de unidad de `core/` son copias de los de MiSTer sin la CPU ni la
+VIA. Solo es válido con una única unidad.
+
 ## Memoria
 
 La RAM del C64, los cartuchos (`0x200000`), las cintas (`0x400000`) y la REU (`0x1000000`) residen en la
