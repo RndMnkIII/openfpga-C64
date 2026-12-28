@@ -185,3 +185,17 @@ module sound_i2s #(
 	assign audio_dac  = 1'b0;
 endmodule
 
+// ---- Analogizer's ps2_keyboard.vhd: no keyboard in this simulation ----
+module ps2_keyboard #(
+	parameter clk_freq = 50_000_000,
+	parameter debounce_counter_size = 8
+) (
+	input  wire       clk,
+	input  wire       ps2_clk,
+	input  wire       ps2_data,
+	output wire       ps2_code_new,
+	output wire [7:0] ps2_code
+);
+	assign ps2_code_new = 1'b1;   // a level, high while idle
+	assign ps2_code     = 8'h00;
+endmodule

@@ -1,0 +1,497 @@
+//This module encapsulates all Analogizer adapter SNAC controllers
+// Original work by @RndMnkIII.
+// Date: 01/2024
+// Releases:
+// * 1.0 [01/01/2024] Initial RGBS output mode
+// * 1.1              Added SOG modes: RGsB, YPbPt
+// * 1.2              Added Mike Simon Y/C module, Scandoubler SVGA Mist module.
+// * 1.3 [11/02/2025] Added Bridge interface to directly access to the Analogizer settings, now returns the settings. Added NES SNAC Zapper support.
+// * 1.4 [20/08/2026] Added PS/2 Keyboard and Mouse support + NES/SNES/DB15 SNAC game adapter. Needs custom SNAC adapter. Analogizer global enable/disable is read from configuration file.
+
+// *** Analogizer R.1 adapter ***
+//SNAC mappings:
+//USB 3 Type A connector   ______________________________________________________________________________________
+//PIN_NUMBER:             /           1      2       3       4       5       6       7       8       9           \
+//PIN_NAME:              |             VBUS   D-      D+      GND     RX-     RX+     GND_D   TX-     TX+         |
+//FUNCTION:              |             +5V    OUT1    OUT2    GND     IO3     IN4     IO5     IO6     IN7         |
+//                       |  A                   ^       ^              ^       |       ^       ^       |          |
+//                       |  N                   |       |              |       |    +--|-------|-------+          |
+//                       |  A       +-----------|-------|--------------|-------+    |  |       +----------------+ |
+//                       |  L       |         +-|-------|--------------|------------+  +--------+               | |
+//                       |  O       |         | |       |              |      +------------+    |               | |
+//                       |  G       |         | |       |              |   +->| B        B |----|------+        | |
+//                       |  I       |         | |       |              +---|->| CONF. SW.  |<---+      |        | |
+//                       |  Z       |         | |   +---|-------<----------|<-| A        A |<----+     |        | |
+//                       |  E       |         | |   |   |                  |  +------------+     |     |        | |
+//                       |  R       |         | |   |   |             +-->-+------>--------->----+     |        | |
+//                       |         I|        I| |   |   +-------+     |                                |        | |
+//                       |  R      N|        N| +---------+     |    B|A     B OUT                     |        | |
+//                       |  1      4|   I    7|  IO3| OUT1| OUT2|  IO3|IO5  +-----------------------------------+ |
+//                       |          |   O   IN|    A|     |O    |O   O|O    |A IN                      |          |
+//                       |         I|   5+----|-----|-----|U----|U---U|U ---|--------------------------+          |
+//                       |      ___N|___B|IN__|___IN|_____|T____|T___T|T____|_____                                |
+//POCKET                 |     /    V    V    V     V     ^     ^     ^     V     \                               |
+//CARTRIDGE PIN #:        \___|     2    3    4     5 ... 28    29    30    31     |_____________________________/
+//                             \____|____|____|_____|_____|_____|_____|_____|_____/
+//Pocket Pin Name:                  |    |    |     |     |     |     |     |
+//cart_tran_bank0[7] ---------------+    |    |     |     |     |     |     | cart_tran_bank0_dir=1'b0; //input
+//cart_tran_bank0[6] --------------------+    |     |     |     |     |     |
+//cart_tran_bank0[5] -------------------------+     |     |     |     |     |
+//cart_tran_bank0[4] -------------------------------+     |     |     |     |
+//cart_tran_bank1[6] -------------------------------------+     |     |     | cart_tran_bank1_dir=1'b1 //output
+//cart_tran_bank1[7] -------------------------------------------+     |     |
+//cart_tran_pin30    -------------------------------------------------+     | cart_tran_pin30_dir=1'b1, cart_pin30_pwroff_reset=1'b1 (GPIO USE)
+//cart_tran_pin31    -------------------------------------------------------+ cart_tran_pin31_dir=1'b0 / 1'b1
+//-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------------------
+//                                                      C O N F I G U R A T I O N   A                                                                                                            | CONFIGURATION  B
+//-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+-------------------+-----------
+//     DEV TYPE          0X0                 0X1                  0X2                 0X3                 0X4                   0X5               0X6                   0XC,0XD,0XE,0XF          | 0X11,0X13         | 0X14
+//     PIN_NAME         SNAC DISABLED        DB15		          NES                 SNES                PCENGINE(2BTN)        PCENGINE(6BTN)    PCENGINE(MULTITAP)    PS/2 K&M + NES/SNES/DB15 | PSX               | JVS IO
+//USB3       SNAC                                                                                                                                                                                |                   |
+//-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------+-----
+//VBUS 		 	                             +5V                  +5V                 +5V                 +5V                   +5V               +5V                   +5V                      | +5V               | +5V
+//D-		 OUT1      	                     CLK(O)               CLK_1(O)            CLK_1(O)            CLR(O)(*)             CLR(O)(*)         CLR(O)(*)             CLK(O)                   | AT1(O)            |
+//D+		 OUT2      	                     LAT(O)               LAT(O)              LAT(O)              SEL(O)(*)             SEL(O)(*)         SEL(O)(*)             LAT(O)                   | AT2(O)            |
+//GND 		 	                             GND                  GND                 GND                 GND                   GND               GND                   GND                      | GND               | GND
+//RX-		  IO3                            DAT(I)               D0_1(I)             D0_1(I)             D2 (I)(*)             D2 (I)(*)         D2 (I)(*)             DAT(I)                   | CLK(O)          + |
+//RX+		  IN4                                                 D4_2(I)             IO_2(I)             D0 (I)(*)             D0 (I)(*)         D0 (I)(*)             KDAT                     | DAT(I)            |
+//GND_DRAIN	  IO5                                                 CLK_2(O)            CLK_2(O)                                                                          KCLK                     | ACK(I)          + |
+//TX-		  IO6                            DAT(I)(1)            D3_2(I)             D3_2(I)             D1 (I)(*)             D1 (I)(*)         D1 (I)(*)             MCLK                     | CMD(O)          + |
+//TX+		  IN7                            D0_2(I)              D0_2(I)             D3 (I)(*)           D3 (I)(*)             D3 (I)(*)         D3 (I)(*)             MDAT                     | IRQ10(I)          |
+//
+//(1) Alternate output of DAT (for male-to-male extension cables which cross Tx,Rx lines)
+
+//(*) Needs a specific cable harness for use MiSTer SNAC adapter with the Pocket:
+//  SNAC      PCENGINE     POCKET
+// ADAPTER    FUNCTION     SNAC
+//   D-    -> D0       ->  RX+    IN4
+//   D+    -> D1       ->  TX-    IO6 (IN)
+//   RX-   -> D2       ->  RX-    IO3 (IN)
+//   RX+   -> CLR      ->  D-     OUT1
+//   GND_D -> D3       ->  TX+    IN7
+//   TX-   -> SEL      ->  D+     OUT2
+`default_nettype none
+`timescale 1ns / 1ps
+
+module openFPGA_Pocket_Analogizer_SNAC #(parameter MASTER_CLK_FREQ=50_000_000)
+(
+    input wire i_clk, //Core Master Freq.
+    input wire i_rst, //Core general reset
+    input wire conf_AB, //0 conf. A(default), 1 conf. B (see graph above)
+    input wire [4:0] game_cont_type, //0-15 Conf. A, 16-31 Conf. B
+    output reg [15:0] p1_btn_state,
+    output reg [31:0] p1_joy_state,
+    output reg [15:0] p2_btn_state,
+    output reg [31:0] p2_joy_state,
+    output reg [15:0] p3_btn_state,
+    output reg [15:0] p4_btn_state,
+    output reg busy,
+    //SNAC Pocket cartridge port interface (see graph above)
+    output reg [7:4] CART_BK0_OUT,
+    input  wire [7:4] CART_BK0_IN,
+    output reg CART_BK0_DIR,
+    output reg [7:6] CART_BK1_OUT_P76,
+    output reg CART_PIN30_OUT,
+    input  wire CART_PIN30_IN,
+    output reg CART_PIN30_DIR,
+    output reg CART_PIN31_OUT,
+    input  wire CART_PIN31_IN,
+    output reg CART_PIN31_DIR,
+    output wire o_stb,
+
+    //PS/2 Keyboard interface decoded
+    output wire  o_ps2_code_new,
+    output wire [7:0] o_ps2_code,
+
+    //PS/2 Mouse interface decoded
+    output wire              o_mouse_valid,
+    output wire [2:0]        o_mouse_btn,
+    output wire signed [8:0] o_mouse_dx,
+    output wire signed [8:0] o_mouse_dy,
+    output wire signed [4:0] o_mouse_dz,
+    output wire              o_mouse_ready
+);
+    //
+    logic SNAC_OUT1 ; //cart_tran_bank1[6]                                           D-
+    logic SNAC_OUT2 ; //cart_tran_bank1[7]                                           D+
+    logic SNAC_IO3_A ;//Conf.A: cart_tran_bank0[4] (in),  Conf.B: pin30(out)         RX-
+    logic SNAC_IO3_B ;//Conf.B: cart_tran_bank0[4] (in),  Conf.B: pin30(out)         RX-
+    logic SNAC_IN4 ;  //cart_tran_bank0[7]                                           RX+
+    logic SNAC_IO5_A ;//Conf.A: pin30(out),               Conf.B: cart_tran_bank1[6] GND_D
+	logic SNAC_IO5_B ;//Conf.A: pin30(out),               Conf.B: cart_tran_bank1[6] GND_D
+    logic SNAC_IO6_A ;//Conf.A: pin31(in),                Conf.B: pin31(out)         TX-
+    logic SNAC_IO6_B ;//Conf.A: pin31(in),                Conf.B: pin31(out)         TX-
+    logic SNAC_IN7 ;   //cart_tran_bank0[5]                                          TX+
+
+    wire mouse_clk_oe;
+    wire mouse_dat_oe;
+    wire mouse_busy;    // host is transmitting to the mouse
+
+    //calculate step sizes for fract clock enables
+    localparam pce_normal_polling_freq    =  40_000; //  40_000 / 5 =   8K samples/sec PCE
+    localparam pce_fast_polling_freq      =  80_000; //  80_000 / 5 =  16K samples/sec PCE
+
+    localparam snes_compat_polling_freq        =   50_000; //
+    localparam serlatch_normal_polling_freq    =   200_000; //  200_000 / 25 =  8K samples/sec DB15    200_000 / 18 = 11.11K samples/sec NES/SNES
+    localparam serlatch_fast_polling_freq      =   400_000; //  400_000 / 25 = 16K samples/sec DB15    400_000 / 18 = 22.22K samples/sec NES/SNES
+
+
+    localparam uart_dbg_freq = 1_000_000; //115_200 * 16;
+    localparam [64:0] uart_dbg_pstep_   = ((MAX_INT / (MASTER_CLK_FREQ / 1000)) * uart_dbg_freq * 2) / 1000;
+    localparam [32:0] uart_dbg_pstep    = uart_dbg_pstep_[32:0];
+
+    //the FSM is clocked 2x the polling freq.
+    localparam [32:0] MAX_INT = 33'h0ffffffff;
+    localparam [64:0] pce_normal_pstep_ = ((MAX_INT / (MASTER_CLK_FREQ / 1000)) * pce_normal_polling_freq * 2) / 1000;
+    localparam [32:0] pce_normal_pstep  = pce_normal_pstep_[32:0];
+    localparam [64:0] pce_fast_pstep_   = ((MAX_INT / (MASTER_CLK_FREQ / 1000)) * pce_fast_polling_freq * 2) / 1000;
+    localparam [32:0] pce_fast_pstep    = pce_fast_pstep_[32:0];
+
+
+    localparam [64:0] serlatch_normal_pstep_   = ((MAX_INT / (MASTER_CLK_FREQ / 1000)) * serlatch_normal_polling_freq * 2) / 1000;
+    localparam [32:0] serlatch_normal_pstep    = serlatch_normal_pstep_[32:0];
+    localparam [64:0] serlatch_fast_pstep_   = ((MAX_INT / (MASTER_CLK_FREQ / 1000)) * serlatch_fast_polling_freq * 2) / 1000;
+    localparam [32:0] serlatch_fast_pstep    = serlatch_fast_pstep_[32:0];
+
+    localparam [64:0] snes_compat_pstep_   = ((MAX_INT / (MASTER_CLK_FREQ / 1000)) * snes_compat_polling_freq  * 2) / 1000;
+    localparam [32:0] snes_compat_pstep    = snes_compat_pstep_[32:0];
+
+    //Supported game controller types
+    localparam GC_DISABLED        = 5'h0;
+    localparam GC_DB15            = 5'h1;
+    localparam GC_NES             = 5'h2;
+    localparam GC_SNES            = 5'h3;
+    localparam GC_PCE_2BTN        = 5'h4;
+    localparam GC_PCE_6BTN        = 5'h5;
+    localparam GC_PCE_MULTITAP    = 5'h6;
+    localparam GC_DB15_FAST       = 5'h9;
+    localparam GC_SNES_SWAP       = 5'hB;
+    localparam GC_PS2_NES         = 5'hC; //12 PS/2 K&M + NES 1P
+    localparam GC_PS2_SNES        = 5'hD; //13 PS/2 K&M + SNES 1P
+    localparam GC_PS2_DB15        = 5'hE; //14 PS/2 K&M + DB15 2P
+    localparam GC_PS2_NONE        = 5'hF; //15 PS/2 K&M + sin mando SNAC
+
+    //Configuration:
+    localparam CONF_A = 1'b0;
+    localparam CONF_B = 1'b1;
+
+    reg conf_AB_r;
+    reg [4:0] game_cont_type_r;
+    reg [32:0] strobe_step_size;
+    reg reset_on_change;
+
+    always @(posedge i_clk) begin
+        //register SNAC settings
+        conf_AB_r <= conf_AB;
+        game_cont_type_r <= game_cont_type;
+
+        //detect change of SNAC settings and reset clock divider and set new settings
+        reset_on_change <= 1'b0;
+        //if(i_rst || (game_cont_type_r != game_cont_type) || (game_cont_sample_rate_r != game_cont_sample_rate)) begin
+        if(i_rst || (game_cont_type_r != game_cont_type)) begin
+            reset_on_change <= 1'b1;
+        end
+    end
+
+    reg serlat_ena;
+    reg pce_ena;
+
+    //check specific case for PS/2 SNAC options
+    wire ps2_group = (game_cont_type == GC_PS2_NES)  || (game_cont_type == GC_PS2_SNES) ||
+                     (game_cont_type == GC_PS2_DB15) || (game_cont_type == GC_PS2_NONE);
+    always @(posedge i_clk) begin
+        case (game_cont_type)
+            GC_DB15: begin
+                serlat_ena <= 1'b1;
+                strobe_step_size <= serlatch_normal_pstep;
+            end
+            GC_DB15_FAST: begin
+                serlat_ena <= 1'b1;
+                strobe_step_size <= serlatch_fast_pstep;
+            end
+            GC_NES, GC_SNES, GC_SNES_SWAP: begin
+                serlat_ena <= 1'b1;
+                strobe_step_size <= snes_compat_pstep;
+            end
+            GC_PCE_2BTN, GC_PCE_6BTN: begin
+                pce_ena    <= 1'b1;
+                strobe_step_size <= pce_normal_pstep;
+            end
+            GC_PCE_MULTITAP: begin
+                pce_ena    <= 1'b1;
+                strobe_step_size <= pce_fast_pstep;
+            end
+
+            GC_PS2_NES, GC_PS2_SNES: begin //0xC, 0xD : 1 jugador NES/SNES
+                serlat_ena <= 1'b1;
+                strobe_step_size <= snes_compat_pstep;
+            end
+            GC_PS2_DB15: begin             //0xE : 2 jugadores DB15
+                serlat_ena <= 1'b1;
+                strobe_step_size <= serlatch_normal_pstep;
+            end
+            GC_PS2_NONE: begin             //0xF : solo teclado+raton, sin mando SNAC
+                serlat_ena <= 1'b0;
+                pce_ena    <= 1'b0;
+                strobe_step_size <= 33'h0;
+            end
+
+           default: begin//disabled
+                serlat_ena <= 1'b0;
+                pce_ena    <= 1'b0;
+                strobe_step_size <= 33'h0;
+            end
+        endcase
+    end
+
+    always @(posedge i_clk) begin
+        case (conf_AB)
+            CONF_A: begin
+                //bank0: input by default, with PS/2 mouse commute it for MDAT (bank0[5])
+                CART_BK0_DIR                   <= ps2_group ? mouse_dat_oe : 1'b0;
+                CART_BK0_OUT                   <= 4'b0000;   // simulated open-drain
+                {SNAC_IN4,SNAC_IN7,SNAC_IO3_A} <= {CART_BK0_IN[7],CART_BK0_IN[5],CART_BK0_IN[4]};
+                CART_BK1_OUT_P76               <= {SNAC_OUT2,SNAC_OUT1};
+                CART_PIN30_DIR                 <= ps2_group ? 1'b0 : 1'b1;   // KCLK for PS/2 keyboard
+                CART_PIN30_OUT                 <= SNAC_IO5_A;
+                //pin31(MCLK): PS/2 mouse commute it to output while is inhibited.
+                CART_PIN31_DIR                 <= ps2_group ? mouse_clk_oe : 1'b0;
+                CART_PIN31_OUT                 <= 1'b0;      // simulated open-drain
+                SNAC_IO6_A                     <= CART_PIN31_IN;
+            end
+            CONF_B: begin
+                CART_BK0_DIR                    <= 1'b0;                                           //INPUT
+                {SNAC_IN4,SNAC_IO5_B,SNAC_IN7} <= {CART_BK0_IN[7],CART_BK0_IN[6],CART_BK0_IN[5]}; //OUTPUT
+                CART_BK1_OUT_P76                <= {SNAC_OUT2,SNAC_OUT1};                          //OUTPUT
+                CART_PIN30_DIR                 <= 1'b1;                                           //OUTPUT
+                CART_PIN30_OUT                 <= SNAC_IO3_B;
+                CART_PIN31_DIR                 <= 1'b1;                                           //OUTPUT
+                CART_PIN31_OUT                 <= SNAC_IO6_B;
+            end
+        endcase
+    end
+
+    wire stb_clk ;
+    clock_divider_fract ckdiv(
+    .i_clk (i_clk),
+    .i_rst(reset_on_change), //reset on polling freq change
+    .i_step(strobe_step_size[31:0]),
+    .o_stb (stb_clk)
+    );
+
+	//  reg dbg_clk /* synthesis noprune */;
+    // clock_divider_fract dbgckdiv(
+
+    assign o_stb = stb_clk;
+
+    //Pins used only by conf. B (the PSX pad, removed): kept idle
+    assign SNAC_IO3_B = 1'b1;
+    assign SNAC_IO6_B = 1'b1;
+
+    //DB15/NES/SNES game controller
+    wire [15:0] sl_p1 ;
+    wire [15:0] sl_p2 ;
+    wire SERLAT_SNAC_OUT1 ;
+    wire SERLAT_SNAC_OUT2 ;
+    reg [1:0] i_D3_r;
+    reg [1:0] i_D4_r;
+    //wire SERLAT_SNAC_IO5_A /* synthesis keep */;
+
+    //shift in D3 and D4 from SNAC_IN4 and SNAC_IO6_A for NES Zapper controller
+    always @(posedge i_clk) begin
+        i_D3_r <= {i_D3_r[0],SNAC_IO6_A};
+        i_D4_r <= {i_D4_r[0],SNAC_IN4};
+    end
+
+    // Choose a serial latch type based on the game controller type. For PS/2 NES/SNES/DB15, use a specific type; otherwise, use the lower 4 bits of the game controller type.
+        wire [3:0] serlat_type =
+        (game_cont_type == GC_PS2_NES)  ? 4'h2 :   //NES
+        (game_cont_type == GC_PS2_SNES) ? 4'h3 :   //SNES
+        (game_cont_type == GC_PS2_DB15) ? 4'h1 :   //DB15
+                                          game_cont_type[3:0]; //default if not PS/2 NES/SNES/DB15, use the lower 4 bits of the game controller type
+    serlatch_game_controller #(.MASTER_CLK_FREQ(MASTER_CLK_FREQ)) slgc
+    (
+        .i_clk(i_clk),
+        .i_rst(reset_on_change | mouse_busy),
+        .game_controller_type(serlat_type),
+        .i_stb(stb_clk),
+        .p1_btn_state(sl_p1),
+        .p2_btn_state(sl_p2),
+        .busy(),
+        //SNAC Game controller interface
+        .o_clk(SERLAT_SNAC_OUT1), //shared for 2 controllers
+        .o_clk2(SNAC_IO5_A),
+        .o_lat(SERLAT_SNAC_OUT2), //shared for 2 controllers
+        .i_dat1(((serlat_type == 4'h1 || serlat_type == 4'h9) && !ps2_group) ? SNAC_IO3_A & SNAC_IO6_A : SNAC_IO3_A ), //data from controller 1
+        .i_dat2(ps2_group ? 1'b1 : SNAC_IN7)  //data from controller 2
+    );
+
+    //PCENGINE game controller
+    wire [15:0] pce_p1 ;
+    wire PCE_SNAC_OUT1 ;
+    wire PCE_SNAC_OUT2 ;
+
+    pcengine_game_controller #(.MASTER_CLK_FREQ(MASTER_CLK_FREQ), .PULSE_CLR_LINE(1'b1)) pcegc1
+    (
+        .i_clk(i_clk),
+        .i_rst(reset_on_change),
+        .game_controller_type(game_cont_type[3:0]), //0X4 2btn, 0X5 6btn
+        .i_stb(stb_clk),
+        .player_btn_state(pce_p1),
+        .busy(),
+        //SNAC Game controller interface
+        .o_clr(PCE_SNAC_OUT1), //shared for 2 controllers
+        .o_sel(PCE_SNAC_OUT2), //shared for 2 controllers
+        .i_dat({SNAC_IN7,SNAC_IO3_A,SNAC_IO6_A,SNAC_IN4}) //data from controller
+    );
+
+wire [15:0] pce_multitap_p1, pce_multitap_p2, pce_multitap_p3, pce_multitap_p4;
+wire PCE_MULTITAP_SNAC_OUT1, PCE_MULTITAP_SNAC_OUT2;
+
+pcengine_game_controller_multitap #(.MASTER_CLK_FREQ(MASTER_CLK_FREQ)) pcegmutitap
+(
+        .i_clk(i_clk),
+        .i_rst(reset_on_change),
+        .game_controller_type(game_cont_type[3:0]), //0x6 multitap
+        .i_stb(stb_clk),
+        .player1_btn_state(pce_multitap_p1),
+        .player2_btn_state(pce_multitap_p2),
+        .player3_btn_state(pce_multitap_p3),
+        .player4_btn_state(pce_multitap_p4),
+        .player5_btn_state(),
+        .busy(),
+    //SNAC Game controller interface
+    .o_clr(PCE_MULTITAP_SNAC_OUT1), //shared for 2 controllers
+    .o_sel(PCE_MULTITAP_SNAC_OUT2), //shared for 2 controllers
+    .i_dat({SNAC_IN7,SNAC_IO3_A,SNAC_IO6_A,SNAC_IN4}) //data from controller
+);
+
+    always @(*) begin
+        p1_joy_state = 32'h80808080; //analog stick neutral position value
+        p2_joy_state = 32'h80808080; //analog stick neutral position value
+
+        case(game_cont_type)
+        GC_DB15, GC_DB15_FAST, GC_SNES, GC_SNES_SWAP: begin
+            SNAC_OUT1 = SERLAT_SNAC_OUT1;
+            SNAC_OUT2 = SERLAT_SNAC_OUT2;
+            p1_btn_state = sl_p1;
+            p2_btn_state = sl_p2;
+            p3_btn_state = 16'h0;
+            p4_btn_state = 16'h0;
+
+        end
+        //added special case for NES Zapper
+        GC_NES: begin
+            SNAC_OUT1 = SERLAT_SNAC_OUT1;
+            SNAC_OUT2 = SERLAT_SNAC_OUT2;
+            p1_btn_state = sl_p1; //{sl_p1[15:8], ~i_D4_r[1], ~i_D3_r[1], sl_p1[5:0]};  //insert D4 and D3 at 7 and 6 bit positions (X,Y buttons)
+            p2_btn_state = {sl_p2[15:8], ~i_D4_r[1], ~i_D3_r[1], sl_p2[5:0]};
+            p3_btn_state = 16'h0;
+            p4_btn_state = 16'h0;
+
+        end
+        GC_PCE_2BTN, GC_PCE_6BTN: begin
+            SNAC_OUT1 = PCE_SNAC_OUT1;
+            SNAC_OUT2 = PCE_SNAC_OUT2;
+            p1_btn_state = pce_p1;
+            p2_btn_state = 16'h0;
+            p3_btn_state = 16'h0;
+            p4_btn_state = 16'h0;
+        end
+        GC_PCE_MULTITAP: begin
+            SNAC_OUT1 = PCE_MULTITAP_SNAC_OUT1;
+            SNAC_OUT2 = PCE_MULTITAP_SNAC_OUT2;
+            p1_btn_state = pce_multitap_p1;
+            p2_btn_state = pce_multitap_p2;
+            p3_btn_state = pce_multitap_p3;
+            p4_btn_state = pce_multitap_p4;
+        end
+        GC_PS2_SNES: begin //0xD : SNES 1P
+            SNAC_OUT1 = SERLAT_SNAC_OUT1;
+            SNAC_OUT2 = SERLAT_SNAC_OUT2;
+            p1_btn_state = sl_p1;
+            p2_btn_state = 16'h0; //1 jugador
+            p3_btn_state = 16'h0;
+            p4_btn_state = 16'h0;
+        end
+        GC_PS2_DB15: begin //0xE : DB15 2P
+            SNAC_OUT1 = SERLAT_SNAC_OUT1;
+            SNAC_OUT2 = SERLAT_SNAC_OUT2;
+            p1_btn_state = sl_p1;
+            p2_btn_state = sl_p2;
+            p3_btn_state = 16'h0;
+            p4_btn_state = 16'h0;
+        end
+        GC_PS2_NES: begin //0xC : NES 1P
+            SNAC_OUT1 = SERLAT_SNAC_OUT1;
+            SNAC_OUT2 = SERLAT_SNAC_OUT2;
+            p1_btn_state = sl_p1;
+            p2_btn_state = 16'h0;
+            p3_btn_state = 16'h0;
+            p4_btn_state = 16'h0;
+        end
+        //GC_PS2_NONE (0xF) default case
+        default: begin
+            SNAC_OUT1 = 1'b0;
+            SNAC_OUT2 = 1'b0;
+            p1_btn_state = 16'h0;
+            p2_btn_state = 16'h0;
+            p3_btn_state = 16'h0;
+            p4_btn_state = 16'h0;
+        end
+        endcase
+    end
+
+    //=========================================================================
+    // PS/2 Keyboard SNAC
+    // Generic ps2_keyboard with debounce: returns scancode
+    //   KCLK = CART_PIN30_IN   (pin30)
+    //   KDAT = CART_BK0_IN[7]  (bank0[7])
+    //=========================================================================
+    // debounce ~11-12 us: 2^size/CLK ~ 12us
+    localparam int PS2_DEBOUNCE_SIZE = $clog2(MASTER_CLK_FREQ / 85_000);
+
+    wire kbd_code_new_i;
+
+    ps2_keyboard #(
+        .clk_freq              (MASTER_CLK_FREQ),
+        .debounce_counter_size (PS2_DEBOUNCE_SIZE)
+    ) ps2_kbd_snac (
+        .clk          (i_clk),
+        .ps2_clk      (CART_PIN30_IN),   // KCLK
+        .ps2_data     (CART_BK0_IN[7]),  // KDAT
+        .ps2_code_new (kbd_code_new_i),
+        .ps2_code     (o_ps2_code)
+    );
+    // ps2_keyboard.vhd's ps2_code_new is a LEVEL (high from the end of a byte
+    // until the next byte starts): turn its rising edge into a one-clock pulse,
+    // otherwise every clock re-delivers the same code (a break "F0 xx" then
+    // reads its "xx" again as a new make and the key sticks with auto-repeat).
+    reg kbd_code_new_d = 1'b1;
+    always @(posedge i_clk) kbd_code_new_d <= kbd_code_new_i;
+    assign o_ps2_code_new = kbd_code_new_i & ~kbd_code_new_d & ~mouse_busy;
+
+    //=========================================================================
+    // PS/2 Mouse SNAC
+    //   MCLK = CART_PIN31_IN (pin31, individual dir)
+    //   MDAT = CART_BK0_IN[5] (bank0[5], shared dir)
+    // Only active with the K&M SNAC types (0xC..0xF).  mouse_busy freezes the
+    // keyboard and the SERLAT controller while the host drives bank0.
+    //=========================================================================
+    ps2_mouse #(.CLK_HZ(MASTER_CLK_FREQ)) ps2_mouse_snac (
+        .clk         (i_clk),
+        .rst         (i_rst | ~ps2_group),
+        .ps2_clk_i   (CART_PIN31_IN),
+        .ps2_dat_i   (CART_BK0_IN[5]),
+        .ps2_clk_oe  (mouse_clk_oe),     // -> CART_PIN31_DIR
+        .ps2_dat_oe  (mouse_dat_oe),     // -> CART_BK0_DIR
+        .tx_busy     (mouse_busy),
+        .init_done   (o_mouse_ready),
+        .has_wheel   (),
+        .mouse_valid (o_mouse_valid),
+        .btn         (o_mouse_btn),
+        .dx          (o_mouse_dx),
+        .dy          (o_mouse_dy),
+        .dz          (o_mouse_dz)
+    );
+endmodule

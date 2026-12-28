@@ -756,6 +756,9 @@ set_global_assignment -name SYSTEMVERILOG_FILE core/c64_video.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/osk.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/sound_i2s.sv
 set_global_assignment -name SYSTEMVERILOG_FILE core/sync_fifo.sv
+set_global_assignment -name SYSTEMVERILOG_FILE core/snac_ps2_c64.sv
+# Analogizer adapter. Last: its files set default_nettype none
+set_global_assignment -name QIP_FILE analogizer/analogizer.qip
 set_global_assignment -name SDC_FILE core/core_constraints.sdc
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to bridge_1wire
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to bridge_spiclk

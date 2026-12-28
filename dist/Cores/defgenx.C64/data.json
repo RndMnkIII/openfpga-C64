@@ -46,6 +46,16 @@
         "deferload": true,
         "extensions": ["rom", "bin"],
         "size_maximum": 49152
+      },
+      {
+        "name": "Analogizer",
+        "id": 10,
+        "required": false,
+        "parameters": "0x1000000",
+        "filename": "analogizer.bin",
+        "extensions": ["bin"],
+        "address": "0xF7000000",
+        "nonvolatile": false
       }
     ]
   }

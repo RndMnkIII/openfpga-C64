@@ -235,21 +235,7 @@ assign port_ir_rx_disable = 1;
 // bridge endianness
 assign bridge_endian_little = 0;
 
-// cart is unused, so set all level translators accordingly
-// directions are 0:IN, 1:OUT
-assign cart_tran_bank3 = 8'hzz;
-assign cart_tran_bank3_dir = 1'b0;
-assign cart_tran_bank2 = 8'hzz;
-assign cart_tran_bank2_dir = 1'b0;
-assign cart_tran_bank1 = 8'hzz;
-assign cart_tran_bank1_dir = 1'b0;
-assign cart_tran_bank0 = 4'hf;
-assign cart_tran_bank0_dir = 1'b1;
-assign cart_tran_pin30 = 1'b0;      // reset or cs2, we let the hw control it by itself
-assign cart_tran_pin30_dir = 1'bz;
-assign cart_pin30_pwroff_reset = 1'b0;  // hardware can control this
-assign cart_tran_pin31 = 1'bz;      // input
-assign cart_tran_pin31_dir = 1'b0;  // input
+// the cartridge port belongs to the Analogizer adapter (idle unless analogizer.bin enables it)
 
 // link port is unused, set to input only to be safe
 assign port_tran_so = 1'bz;
@@ -523,6 +509,7 @@ always @(*) begin
 	casex (bridge_addr)
 	32'h10xxxxxx: bridge_rd_data <= media_bridge_rd_data;
 	32'h80xxxxxx: bridge_rd_data <= cfg_bridge_rd_data;
+	32'hF7xxxxxx: bridge_rd_data <= analogizer_bridge_rd_data;
 	32'hF8xxxxxx: bridge_rd_data <= cmd_bridge_rd_data;
 	default:      bridge_rd_data <= 0;
 	endcase
@@ -627,18 +614,41 @@ synch_3 s_menu(osnotify_inmenu, inmenu_s, clk_sys);
 /* ---------------------------------- Controllers ------------------------------- */
 /* ------------------------------------------------------------------------------ */
 
-wire [31:0] cont1_key_s, cont2_key_s, cont3_key_s, cont4_key_s;
-wire [31:0] cont1_joy_s, cont3_joy_s, cont4_joy_s;
+wire [31:0] cont1_key_p, cont2_key_p, cont3_key_s, cont4_key_s;
+wire [31:0] cont1_joy_p, cont3_joy_s, cont4_joy_s;
+reg  [31:0] cont1_key_s, cont2_key_s, cont1_joy_s;
 wire [15:0] cont3_trig_s, cont4_trig_s;
-synch_3 #(.WIDTH(32)) s_c1k(cont1_key, cont1_key_s, clk_sys);
-synch_3 #(.WIDTH(32)) s_c2k(cont2_key, cont2_key_s, clk_sys);
+synch_3 #(.WIDTH(32)) s_c1k(cont1_key, cont1_key_p, clk_sys);
+synch_3 #(.WIDTH(32)) s_c2k(cont2_key, cont2_key_p, clk_sys);
 synch_3 #(.WIDTH(32)) s_c3k(cont3_key, cont3_key_s, clk_sys);
 synch_3 #(.WIDTH(32)) s_c4k(cont4_key, cont4_key_s, clk_sys);
-synch_3 #(.WIDTH(32)) s_c1j(cont1_joy, cont1_joy_s, clk_sys);
+synch_3 #(.WIDTH(32)) s_c1j(cont1_joy, cont1_joy_p, clk_sys);
 synch_3 #(.WIDTH(32)) s_c3j(cont3_joy, cont3_joy_s, clk_sys);
 synch_3 #(.WIDTH(32)) s_c4j(cont4_joy, cont4_joy_s, clk_sys);
 synch_3 #(.WIDTH(16)) s_c3t(cont3_trig, cont3_trig_s, clk_sys);
 synch_3 #(.WIDTH(16)) s_c4t(cont4_trig, cont4_trig_s, clk_sys);
+
+// SNAC pads take the place of the Pocket's pads 1 and 2, so every pad mode and the
+// on-screen keyboard work with them. Assignment (analogizer.bin): 0 SNAC P1 -> P1,
+// 1 P1 -> P2, 2 P1/P2 -> P1/P2, 3 swapped.
+wire [15:0] snac_p1, snac_p2;
+wire  [4:0] snac_type;
+wire  [3:0] snac_assign;
+wire        snac_pads = (snac_type != 5'h00) && (snac_type != 5'h0F);
+wire [31:0] snac_k1 = {4'h2, 12'h000, snac_p1};
+wire [31:0] snac_k2 = {4'h2, 12'h000, snac_p2};
+always @(posedge clk_sys) begin
+	cont1_key_s <= cont1_key_p;
+	cont2_key_s <= cont2_key_p;
+	cont1_joy_s <= cont1_joy_p;
+	if (snac_pads) case (snac_assign)
+		4'd0: cont1_key_s <= snac_k1;
+		4'd1: cont2_key_s <= snac_k1;
+		4'd2: begin cont1_key_s <= snac_k1; cont2_key_s <= snac_k2; end
+		4'd3: begin cont1_key_s <= snac_k2; cont2_key_s <= snac_k1; end
+		default: ;
+	endcase
+end
 
 // MiSTer joystick encoding: [0] right [1] left [2] down [3] up [4] fire
 function [15:0] pad2joy(input [31:0] k);
@@ -785,8 +795,8 @@ wire [1:0] mouse_buttons =
 	(mouse_present ? cont4_joy_s[17:16] : 2'b00) |
 	(pad_mouse_mode ? {cont1_key_s[5], cont1_key_s[4]} : 2'b00);
 
-wire [10:0] ps2_key;
-wire [24:0] ps2_mouse;
+wire [10:0] ps2_key, hid_key;
+wire [24:0] ps2_mouse, hid_mouse;
 
 hid_c64 hid (
 	.clk           ( clk_sys ),
@@ -799,8 +809,33 @@ hid_c64 hid (
 	.mouse_dx      ( dock_mouse_event ? dock_dx : pad_dx ),
 	.mouse_dy      ( dock_mouse_event ? dock_dy : pad_dy ),
 	.mouse_buttons ( mouse_buttons ),
+	.ps2_key       ( hid_key ),
+	.ps2_mouse     ( hid_mouse )
+);
+
+// SNAC PS/2 keyboard and mouse, merged with the Dock / pad / on-screen keyboard
+wire        ps2_code_new, snac_mouse_valid, snac_mouse_ready, snac_mouse_on;
+wire  [7:0] ps2_code;
+wire  [2:0] snac_mouse_btn;
+wire signed [8:0] snac_mouse_dx, snac_mouse_dy;
+
+snac_ps2_c64 snac_ps2 (
+	.clk           ( clk_sys ),
+	.reset         ( ~reset_n_s ),
+	.clk_in        ( clk_sys ),
+	.snac_type     ( snac_type ),
+	.kbd_new       ( ps2_code_new ),
+	.kbd_code      ( ps2_code ),
+	.mouse_valid   ( snac_mouse_valid ),
+	.mouse_btn     ( snac_mouse_btn ),
+	.mouse_dx      ( snac_mouse_dx ),
+	.mouse_dy      ( snac_mouse_dy ),
+	.mouse_ready   ( snac_mouse_ready ),
+	.hid_key       ( hid_key ),
+	.hid_mouse     ( hid_mouse ),
 	.ps2_key       ( ps2_key ),
-	.ps2_mouse     ( ps2_mouse )
+	.ps2_mouse     ( ps2_mouse ),
+	.snac_mouse_on ( snac_mouse_on )
 );
 
 /* ------------------------------------------------------------------------------ */
@@ -962,7 +997,7 @@ assign status[17]     = detach_p != 0;               // Reset & Detach Cartridge
 assign status[19:18]  = 2'd0;
 assign status[22:20]  = sid2_s;                      // Right SID port
 assign status[25:23]  = 3'd0;
-assign status[27:26]  = (pad_mouse_mode || mouse_present) ? 2'd1 : 2'd0;   // pots 1/2: mouse
+assign status[27:26]  = (pad_mouse_mode || mouse_present || snac_mouse_on) ? 2'd1 : 2'd0;   // pots 1/2: mouse
 assign status[33:28]  = 6'd0;
 assign status[35:34]  = model_s ? 2'd1 : 2'd0;       // VIC-II 656x / 856x
 assign status[45:36]  = {model_s, 9'd0};             // [45] CIA 8521
@@ -1097,6 +1132,7 @@ assign video_rgb_clock_90 = clk_sys_90;
 
 wire [23:0] c64_video_rgb;
 wire        c64_video_de, c64_video_skip, c64_video_hs, c64_video_vs;
+wire [23:0] osd_video_rgb;
 
 c64_video c64_video (
 	.clk        ( clk_sys ),
@@ -1131,11 +1167,112 @@ osk_overlay osk_overlay (
 	.in_skip    ( c64_video_skip ),
 	.in_hs      ( c64_video_hs ),
 	.in_vs      ( c64_video_vs ),
-	.video_rgb  ( video_rgb ),
+	.video_rgb  ( osd_video_rgb ),
 	.video_de   ( video_de ),
 	.video_skip ( video_skip ),
 	.video_hs   ( video_hs ),
 	.video_vs   ( video_vs )
+);
+
+// "Blank the Pocket screen" (analogizer.bin); the end-of-line word outside DE is kept
+assign video_rgb = (pocket_blank && video_de) ? 24'h000000 : osd_video_rgb;
+
+/* ------------------------------------------------------------------------------ */
+/* ----------------------------------- Analogizer ------------------------------- */
+/* ------------------------------------------------------------------------------ */
+// The CRT gets the scaler's picture (so it has the on-screen keyboard and the loading
+// screen), black outside DE, with the VIC-II's own syncs: 15 kHz, 50 or 60 Hz.
+
+reg        crt_ce = 1'b0;
+reg        crt_de = 1'b0;
+reg [23:0] crt_rgb;
+always @(posedge clk_sys) begin
+	crt_ce <= ~crt_ce;
+	crt_de <= video_de;
+	if (!video_de)        crt_rgb <= 24'h000000;
+	else if (!video_skip) crt_rgb <= osd_video_rgb;
+end
+
+// analogizer.bin bit 5: the cartridge port is driven only when it is set
+reg analogizer_ena_74 = 1'b0;
+always @(posedge clk_74a)
+	if (bridge_wr && bridge_addr == 32'hF7000000) analogizer_ena_74 <= bridge_wr_data[29];
+wire analogizer_ena_s;
+synch_3 s_ana(analogizer_ena_74, analogizer_ena_s, clk_sys);
+
+wire [31:0] analogizer_bridge_rd_data;
+wire        pocket_blank_cfg;
+wire        pocket_blank = pocket_blank_cfg && analogizer_ena_s;
+wire  [4:0] snac_type_cfg;
+assign      snac_type = analogizer_ena_s ? snac_type_cfg : 5'h00;
+
+openFPGA_Pocket_Analogizer #(
+	.MASTER_CLK_FREQ           ( 31_527_954 ),
+	.LINE_LENGTH               ( 512 ),
+	.ADDRESS_ANALOGIZER_CONFIG ( 8'hF7 )
+) analogizer (
+	.clk_74a                   ( clk_74a ),
+	.i_clk                     ( clk_sys ),
+	.i_rst_apf                 ( ~reset_n ),
+	.i_rst_core                ( ~reset_n ),
+	.video_clk                 ( clk_sys ),
+	.R                         ( crt_rgb[23:16] ),
+	.G                         ( crt_rgb[15:8] ),
+	.B                         ( crt_rgb[7:0] ),
+	.Hblank                    ( ~crt_de ),
+	.Vblank                    ( c64_vb ),
+	.Hsync                     ( c64_hs ),
+	.Vsync                     ( c64_vs ),
+	.i_csync_ext_ena           ( 1'b0 ),
+	.i_csync_ext               ( 1'b0 ),
+	.bridge_endian_little      ( bridge_endian_little ),
+	.bridge_addr               ( bridge_addr ),
+	.bridge_rd                 ( bridge_rd ),
+	.analogizer_bridge_rd_data ( analogizer_bridge_rd_data ),
+	.bridge_wr                 ( bridge_wr ),
+	.bridge_wr_data            ( bridge_wr_data ),
+	.i_ena                     ( analogizer_ena_s ),
+	.analogizer_ena_out        ( ),
+	.snac_game_cont_type_out   ( snac_type_cfg ),
+	.snac_cont_assignment_out  ( snac_assign ),
+	.analogizer_video_type_out ( ),
+	.pocket_blank_screen_out   ( pocket_blank_cfg ),
+	.analogizer_osd_out        ( ),
+	.CHROMA_PHASE_INC          ( 40'd0 ),
+	.COLORBURST_RANGE          ( 27'd0 ),
+	.CHROMA_ADD                ( 5'd0 ),
+	.CHROMA_MUL                ( 5'd0 ),
+	.PALFLAG                   ( 1'b0 ),
+	.ce_pix                    ( crt_ce ),
+	.p1_btn_state              ( snac_p1 ),
+	.p1_joy_state              ( ),
+	.p2_btn_state              ( snac_p2 ),
+	.p2_joy_state              ( ),
+	.p3_btn_state              ( ),
+	.p4_btn_state              ( ),
+	.busy                      ( ),
+	.cart_tran_bank2           ( cart_tran_bank2 ),
+	.cart_tran_bank2_dir       ( cart_tran_bank2_dir ),
+	.cart_tran_bank3           ( cart_tran_bank3 ),
+	.cart_tran_bank3_dir       ( cart_tran_bank3_dir ),
+	.cart_tran_bank1           ( cart_tran_bank1 ),
+	.cart_tran_bank1_dir       ( cart_tran_bank1_dir ),
+	.cart_tran_bank0           ( cart_tran_bank0 ),
+	.cart_tran_bank0_dir       ( cart_tran_bank0_dir ),
+	.cart_tran_pin30           ( cart_tran_pin30 ),
+	.cart_tran_pin30_dir       ( cart_tran_pin30_dir ),
+	.cart_pin30_pwroff_reset   ( cart_pin30_pwroff_reset ),
+	.cart_tran_pin31           ( cart_tran_pin31 ),
+	.cart_tran_pin31_dir       ( cart_tran_pin31_dir ),
+	.o_stb                     ( ),
+	.o_ps2_code_new            ( ps2_code_new ),
+	.o_ps2_code                ( ps2_code ),
+	.o_mouse_valid             ( snac_mouse_valid ),
+	.o_mouse_btn               ( snac_mouse_btn ),
+	.o_mouse_dx                ( snac_mouse_dx ),
+	.o_mouse_dy                ( snac_mouse_dy ),
+	.o_mouse_dz                ( ),
+	.o_mouse_ready             ( snac_mouse_ready )
 );
 
 /* ------------------------------------------------------------------------------ */

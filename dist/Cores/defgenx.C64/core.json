@@ -3,7 +3,7 @@
     "magic": "APF_VER_1",
     "metadata": {
       "platform_ids": [
-        "c64"
+        "c64", "analogizer"
       ],
       "shortname": "C64",
       "description": "Commodore 64, port of the C64_MiSTer core",
@@ -22,7 +22,7 @@
       },
       "hardware": {
         "link_port": false,
-        "cartridge_adapter": -1
+        "cartridge_adapter": 0
       }
     },
     "cores": [
