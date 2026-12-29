@@ -634,13 +634,15 @@ synch_3 #(.WIDTH(16)) s_c4t(cont4_trig, cont4_trig_s, clk_sys);
 
 // SNAC pads take the place of the Pocket's pads 1 and 2, so every pad mode and the
 // on-screen keyboard work with them. Assignment (analogizer.bin): 0 SNAC P1 -> P1,
-// 1 P1 -> P2, 2 P1/P2 -> P1/P2, 3 swapped.
+// 1 P1 -> P2, 2 P1/P2 -> P1/P2, 3 swapped. Only the two low bits count, as in the Amiga
+// core, so the Toolbox's P3/P4 choices (4, 5) still give a working pad.
 wire [15:0] snac_p1, snac_p2;
 wire [31:0] snac_j1;
 // PSX analog (0x12, 0x13) and N64 (0x15): the left stick stands in for the Dock stick
 wire        snac_sticks = snac_type == 5'h12 || snac_type == 5'h13 || snac_type == 5'h15;
 wire  [4:0] snac_type;
 wire  [3:0] snac_assign;
+wire  [1:0] snac_map = snac_assign[1:0];
 wire        snac_pads = (snac_type != 5'h00) && (snac_type != 5'h0F);
 wire [31:0] snac_k1 = {4'h2, 12'h000, snac_p1};
 wire [31:0] snac_k2 = {4'h2, 12'h000, snac_p2};
@@ -648,14 +650,13 @@ always @(posedge clk_sys) begin
 	cont1_key_s <= cont1_key_p;
 	cont2_key_s <= cont2_key_p;
 	cont1_joy_s <= cont1_joy_p;
-	if (snac_pads) case (snac_assign)
-		4'd0: cont1_key_s <= snac_k1;
-		4'd1: cont2_key_s <= snac_k1;
-		4'd2: begin cont1_key_s <= snac_k1; cont2_key_s <= snac_k2; end
-		4'd3: begin cont1_key_s <= snac_k2; cont2_key_s <= snac_k1; end
-		default: ;
+	if (snac_pads) case (snac_map)
+		2'd0: cont1_key_s <= snac_k1;
+		2'd1: cont2_key_s <= snac_k1;
+		2'd2: begin cont1_key_s <= snac_k1; cont2_key_s <= snac_k2; end
+		2'd3: begin cont1_key_s <= snac_k2; cont2_key_s <= snac_k1; end
 	endcase
-	if (snac_sticks && (snac_assign == 4'd0 || snac_assign == 4'd2)) begin
+	if (snac_sticks && (snac_map == 2'd0 || snac_map == 2'd2)) begin
 		cont1_joy_s <= snac_j1;
 		cont1_key_s[31:28] <= 4'h3;    // a pad with sticks, as a Dock analog pad is
 	end
@@ -672,7 +673,7 @@ wire        pad3_present = cont3_key_s[31:28] != 4'h0 && cont3_key_s[31:28] != 4
 wire        pad4_present = cont4_key_s[31:28] != 4'h0 && cont4_key_s[31:28] != 4'h4 && cont4_key_s[31:28] != 4'h5;
 
 // With a SNAC pad assigned to P2 only, its Select still opens the keyboard and swaps ports.
-wire [15:0] snac_select = (snac_pads && snac_assign == 4'd1) ? (snac_p1 & 16'h4000) : 16'd0;
+wire [15:0] snac_select = (snac_pads && snac_map == 2'd1) ? (snac_p1 & 16'h4000) : 16'd0;
 
 // Select opens the on-screen keyboard; Start cycles joystick -> keys -> mouse.
 wire        osk_visible;
