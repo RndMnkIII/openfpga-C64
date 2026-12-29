@@ -40,7 +40,9 @@ def run(files, start=2):
         elif hi==0x46: return dict(exit=b,log=log,core=core,loads=loads,host=host)
         elif hi==0x53:
             s=r[b]; z=int(s in files)
-            assert fh is None; loads.append(s) if z else None
+            assert fh is None
+            assert core is not None, 'LOADF before CORE'
+            loads.append(s) if z else None
         elif hi==0x56:
             d,s=b,a; z=int(r[d] in files)
             if z: assert fh is None; fh=files[r[d]]; pos=0; r[s]=len(fh)

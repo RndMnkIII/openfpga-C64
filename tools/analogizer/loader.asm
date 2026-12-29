@@ -7,6 +7,7 @@
 //   pads:  0 group A, 1 PSX and N64 (SNAC types 0x10-0x13 and 0x15)
 // No file, or the Analogizer disabled (bit 5), boots core 0.
 //
+// With Chip32 the program does the whole load: CORE, then LOADF, then HOST.
 // The core's data slots are deferload and are left to APF and the core. Note: on
 // Chip32, LD also updates Z, so nothing may sit between a flag-setting instruction
 // and its conditional jump.
@@ -21,6 +22,7 @@ constant rambuf    = 0x1b00
 jp error_handler            // 0x0000 error vector
                             // 0x0002 start vector
 ld r12,#0                   // core id
+ld r10,#0                   // 1: analogizer.bin was read
 ld r3,#slot_ana
 queryslot r3                // never open a missing file: it pops the browser
 jp nz,load_core
@@ -32,9 +34,7 @@ read r3,r4
 jp nz,close_only
 ld.l r11,(rambuf)           // little-endian configuration word
 close
-
-ld r3,#slot_ana             // the core reads the same file at 0xF7000000
-loadf r3
+ld r10,#1
 
 ld r1,r11
 and r1,#0x20                // Analogizer enabled?
@@ -85,7 +85,12 @@ printf r1
 hex.b r12
 ld r1,#msg_nl
 printf r1
-core r12
+core r12                    // configure the FPGA first: LOADF writes into the running core
+cmp r10,#1
+jp nz,start
+ld r3,#slot_ana             // the core reads the same file at 0xF7000000
+loadf r3
+start:
 ld r0,#host_init
 host r0,r0
 exit 0
