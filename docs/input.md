@@ -26,6 +26,10 @@ C64_MiSTer's 1351 emulation on port 1. Dock pads 3 and 4 are the user port 4-pla
 Some games read port 1 and others port 2: hold Select to swap. This works from SNAC pads with a Select
 button too, whatever their assignment.
 
+A port takes one source only. A mouse (Dock, PS/2 or pad mouse mode) sits on port 1 and no pad reaches that
+port while it does. With pad 1 on port 1 the Dock and PS/2 mice are unplugged. *Pots: No PS/2 Mouse* unplugs
+the PS/2 mouse whatever the ports.
+
 ## On-screen keyboard
 
 Select opens a 16×5 keyboard at the bottom of the picture (`osk.sv`, 20-pixel cells so it fits the

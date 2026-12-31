@@ -6,7 +6,7 @@ module snac_ps2_tb;
 	always #10.4  clk_in = ~clk_in;
 
 	reg [4:0] typ = 5'h0F;
-	reg kbd_new = 0, mv = 0, rdy = 0;
+	reg kbd_new = 0, mv = 0, rdy = 0, en = 1;
 	reg [7:0] code = 0;
 	reg [2:0] btn = 0;
 	reg signed [8:0] dx = 0, dy = 0;
@@ -18,7 +18,7 @@ module snac_ps2_tb;
 
 	snac_ps2_c64 #(.MOUSE_GAP(64)) dut (.clk(clk), .reset(reset), .clk_in(clk_in), .snac_type(typ),
 		.kbd_new(kbd_new), .kbd_code(code), .mouse_valid(mv), .mouse_btn(btn), .mouse_dx(dx),
-		.mouse_dy(dy), .mouse_ready(rdy), .hid_key(hid_key), .hid_mouse(hid_mouse),
+		.mouse_dy(dy), .mouse_ready(rdy), .mouse_en(en), .hid_key(hid_key), .hid_mouse(hid_mouse),
 		.ps2_key(key), .ps2_mouse(mouse), .snac_mouse_on(on));
 
 	integer errors = 0, nk = 0, sum_x = 0, sum_y = 0;
@@ -82,6 +82,16 @@ module snac_ps2_tb;
 		hid_mouse <= {~hid_mouse[24], 8'sd3, -8'sd4, 6'd0, 2'b01};
 		repeat (200) @(posedge clk);
 		check(sum_x == 96 && sum_y == -67 && mouse[1:0] == 2'b11, "Dock mouse added");
+
+		// "PS/2 Mouse: Unplugged": no 1351, motion or buttons; the keyboard stays
+		en = 0; repeat (200) @(posedge clk);
+		check(!on && mouse[1:0] == 2'b01, "unplugged: PS/2 buttons released");
+		packet(9'sd20, 9'sd20, 3'b011);
+		check(sum_x == 96 && sum_y == -67, "unplugged: motion ignored");
+		nk = 0; send(8'h1C);
+		check(nk == 1, "unplugged: keyboard works");
+		en = 1; repeat (200) @(posedge clk);
+		check(on, "plugged again");
 
 		typ = 5'h03; repeat (200) @(posedge clk);
 		check(!on && mouse[1:0] == 2'b01, "SNES type: PS/2 buttons released");

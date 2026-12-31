@@ -534,7 +534,7 @@ reg  [1:0] cfg_wp       = 2'd0;   // bit 0: disk write protected
 reg        cfg_borders  = 1'b1;
 reg  [2:0] cfg_palette  = 3'd0;
 reg  [1:0] cfg_drvosd   = 2'd0;   // 0 activity, 1 if mounted, 3 off
-reg  [1:0] cfg_pots     = 2'd0;   // 0 auto (mouse), 1 paddles, 2 fire 2/3
+reg  [1:0] cfg_pots     = 2'd0;   // 0 auto (mouse), 1 paddles, 2 fire 2/3, 3 auto without the PS/2 mouse
 reg  [3:0] cfg_turbo    = 4'd0;   // [1:0] 0 off, 1 C128, 2 smart; [3:2] 0 2x, 1 3x, 2 4x
 
 always @(posedge clk_74a) begin
@@ -597,6 +597,7 @@ wire [1:0] drvosd_s   = cfg_s[20:19];
 wire [3:0] turbo_s    = cfg_s[24:21];
 wire       paddles_s  = cfg_s[26:25] == 2'd1;
 wire       fire23_s   = cfg_s[26:25] == 2'd2;
+wire       snacms_s   = cfg_s[26:25] != 2'd3;   // PS/2 SNAC mouse plugged into the C64
 
 // menu actions become pulses of a few hundred clocks
 reg  [2:0] act_d;
@@ -879,6 +880,7 @@ snac_ps2_c64 snac_ps2 (
 	.mouse_dx      ( snac_mouse_dx ),
 	.mouse_dy      ( snac_mouse_dy ),
 	.mouse_ready   ( snac_mouse_ready ),
+	.mouse_en      ( snacms_s && !pad_port1 ),
 	.hid_key       ( hid_key ),
 	.hid_mouse     ( hid_mouse ),
 	.ps2_key       ( ps2_key ),
@@ -1046,7 +1048,8 @@ assign status[19:18]  = 2'd0;
 assign status[22:20]  = sid2_s;                      // Right SID port
 assign status[25:23]  = 3'd0;
 // pots: 1 mouse, 2 paddles, 0 fire 2/3. Paddles go to the port pad 1 is on.
-wire       mouse_on    = pad_mouse_mode || mouse_present || snac_mouse_on;
+// The Dock and PS/2 mice sit on port 1 and are unplugged while pad 1 is on it.
+wire       mouse_on    = pad_mouse_mode || ((mouse_present || snac_mouse_on) && !pad_port1);
 assign status[27:26]  = paddles_s ? (pad_port1 ? 2'd2 : 2'd0) : (mouse_on && !fire23_s) ? 2'd1 : 2'd0;   // pots 1/2
 assign status[29:28]  = (paddles_s && !pad_port1) ? 2'd2 : 2'd0;                                       // pots 3/4
 assign status[33:30]  = 4'd0;

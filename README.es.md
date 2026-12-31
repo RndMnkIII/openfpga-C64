@@ -169,9 +169,9 @@ En la Pocket: pulsa el botón Analogue con el core en marcha → *Core Settings*
 | Model               | C64 (6581 SID) / C64C (8580 SID)         | elige también el VIC-II y la CIA de ese modelo       |
 | Video               | PAL / NTSC, con o sin borde              | al cambiar PAL/NTSC reinicia el C64; casi todo el software europeo necesita PAL; *no border* llena la pantalla con el área de 320×200 |
 | Turbo               | Off / C128 / Smart, a 2x / 3x / 4x       | CPU más rápida; Smart arregla juegos como Into the Eagle's Nest |
-| Joystick Port       | Port 2 / Port 1                          | puerto del mando de la Pocket                        |
+| Joystick Port       | Port 2 / Port 1                          | puerto del mando de la Pocket. Una sola fuente por puerto: el ratón ocupa el puerto 1 y ningún mando llega a él; con el mando 1 en el puerto 1, el ratón del Dock o PS/2 queda desconectado |
 | Pad Mode            | Joystick / Keys / Mouse                  | modo inicial del mando; Start los recorre            |
-| Pots                | Auto / Paddles / Fire 2-3                | *Auto*: el 1351 cuando se usa un ratón. *Paddles*: un stick del Dock (o izquierda/derecha de la cruceta) gira el paddle, A es su botón. *Fire 2-3*: B y X son el segundo y tercer disparo |
+| Pots                | Auto / Paddles / Fire 2-3 / No PS/2 Mouse | *Auto*: el 1351 cuando se usa un ratón. *Paddles*: un stick del Dock (o izquierda/derecha de la cruceta) gira el paddle, A es su botón. *Fire 2-3*: B y X son el segundo y tercer disparo. *No PS/2 Mouse*: como *Auto*, con el ratón PS/2 del Analogizer desconectado del C64 (sin 1351, movimiento ni botones) |
 | Second SID          | Off / D420 / D500 / DE00 / DF00          | estéreo: el segundo SID por el canal derecho         |
 | Autostart           | On / Off                                 | carga y ejecuta el disco o cinta elegido en el prompt |
 | REU                 | Off / 512 KB / 2 MB / 16 MB              | expansión de memoria RAM                             |

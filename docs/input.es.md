@@ -27,6 +27,10 @@ mandos 3 y 4 del Dock son el adaptador de 4 jugadores del puerto de usuario, com
 Unos juegos leen el puerto 1 y otros el 2: mantén Select para intercambiarlos. También funciona desde los
 mandos SNAC con botón Select, sea cual sea su asignación.
 
+Cada puerto recibe una sola fuente. El ratón (Dock, PS/2 o modo ratón del mando) va en el puerto 1 y,
+mientras esté, ningún mando llega a ese puerto. Con el mando 1 en el puerto 1, los ratones del Dock y PS/2
+quedan desconectados. *Pots: No PS/2 Mouse* desconecta el ratón PS/2 sean cuales sean los puertos.
+
 ## Teclado en pantalla
 
 Select abre un teclado de 16×5 en la parte inferior de la imagen (`osk.sv`, celdas de 20 píxeles para que

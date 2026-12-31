@@ -10,6 +10,7 @@
 //    MOUSE_GAP, +-31 counts per report (c1351 adds 6 bits). PS/2 +Y is up, as in
 //    ps2_mouse: no inversion.
 //  * snac_mouse_on must select the 1351 on the pot lines (status[27:26]).
+//  * mouse_en low unplugs the PS/2 mouse from the C64: no 1351, motion or buttons.
 //
 // Inputs from the Analogizer wrapper are in clk_in; everything else in clk.
 
@@ -32,6 +33,7 @@ module snac_ps2_c64 #(
 	input  wire signed [8:0] mouse_dx,       // + right
 	input  wire signed [8:0] mouse_dy,       // + up
 	input  wire              mouse_ready,    // level
+	input  wire              mouse_en,       // "PS/2 Mouse" setting, clk domain
 
 	// from hid_c64, clk domain
 	input  wire       [10:0] hid_key,
@@ -79,7 +81,7 @@ wire k_pulse = k_s[2] ^ k_s[1];
 wire m_pulse = m_s[2] ^ m_s[1];
 wire ps2_en  = type_s1 >= 5'h0C && type_s1 <= 5'h0F;   // PS/2 K&M types
 
-assign snac_mouse_on = ps2_en && rdy_s[1];
+assign snac_mouse_on = ps2_en && rdy_s[1] && mouse_en;
 
 /* -------------------------------- Keyboard -------------------------------- */
 

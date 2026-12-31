@@ -386,6 +386,10 @@ wire       paddle_4_btn = ~joy[8] & (status[3] ? joyB[7] : joyD[7]);
 wire [1:0] pd12_mode = status[27:26];
 wire [1:0] pd34_mode = status[29:28];
 
+// One source per control port: with a mouse on port 1 (pots 1/2 = 1351), no pad
+// reaches that port.
+wire [6:0] port1_pad = (pd12_mode == 2'd1) ? 7'd0 : joyA_c64;
+
 reg [24:0] ioctl_load_addr;
 reg        ioctl_req_wr;
 reg        ioctl_req_rd;
@@ -789,7 +793,7 @@ fpga64_sid_iec fpga64
 
 	.cia_mode(status[45]),
 
-	.joya({(pd12_mode && !joy[9:8]) ? joyA_c64[6:5] : 2'b00, joyA_c64[4:0] | {1'b0, pd12_mode[1] & paddle_2_btn, pd12_mode[1] & paddle_1_btn, 2'b00} | {pd12_mode[0] & mouse_btn[0], 3'b000, pd12_mode[0] & mouse_btn[1]}}),
+	.joya({(pd12_mode && !joy[9:8]) ? port1_pad[6:5] : 2'b00, port1_pad[4:0] | {1'b0, pd12_mode[1] & paddle_2_btn, pd12_mode[1] & paddle_1_btn, 2'b00} | {pd12_mode[0] & mouse_btn[0], 3'b000, pd12_mode[0] & mouse_btn[1]}}),
 	.joyb({(pd34_mode && !joy[9:8]) ? joyB_c64[6:5] : 2'b00, joyB_c64[4:0] | {1'b0, pd34_mode[1] & paddle_4_btn, pd34_mode[1] & paddle_3_btn, 2'b00} | {pd34_mode[0] & mouse_btn[0], 3'b000, pd34_mode[0] & mouse_btn[1]}}),
 
 	.pot1(pd12_mode[1] ? paddle_1 : pd12_mode[0] ? mouse_x : {8{joyA_c64[5]}}),

@@ -165,9 +165,9 @@ On the Pocket: press the Analogue button while the core runs → *Core Settings*
 | Model               | C64 (6581 SID) / C64C (8580 SID)         | also picks the VIC-II and CIA of that model          |
 | Video               | PAL / NTSC, with or without border       | resets the C64 on a PAL/NTSC change; most European software needs PAL; *no border* fills the screen with the 320×200 area |
 | Turbo               | Off / C128 / Smart, each at 2x / 3x / 4x | faster CPU; Smart fixes games such as Into the Eagle's Nest |
-| Joystick Port       | Port 2 / Port 1                          | which port the Pocket's pad is                        |
+| Joystick Port       | Port 2 / Port 1                          | which port the Pocket's pad is. One source per port: a mouse takes port 1 and no pad reaches it; with pad 1 on port 1 the Dock or PS/2 mouse is unplugged |
 | Pad Mode            | Joystick / Keys / Mouse                  | the mode the pad starts in; Start cycles them        |
-| Pots                | Auto / Paddles / Fire 2-3                | *Auto*: the 1351 when a mouse is used. *Paddles*: a Dock stick (or D-pad left/right) turns the paddle, A is its button. *Fire 2-3*: B and X are the second and third fire buttons |
+| Pots                | Auto / Paddles / Fire 2-3 / No PS/2 Mouse | *Auto*: the 1351 when a mouse is used. *Paddles*: a Dock stick (or D-pad left/right) turns the paddle, A is its button. *Fire 2-3*: B and X are the second and third fire buttons. *No PS/2 Mouse*: like *Auto*, with the Analogizer PS/2 mouse unplugged from the C64 (no 1351, motion or buttons) |
 | Second SID          | Off / D420 / D500 / DE00 / DF00          | stereo: the second SID on the right channel          |
 | Autostart           | On / Off                                 | load and run a disk or tape picked at the BASIC prompt |
 | REU                 | Off / 512 KB / 2 MB / 16 MB              | RAM Expansion Unit                                   |
