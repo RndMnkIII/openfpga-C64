@@ -5,14 +5,11 @@
 Port openFPGA a Analogue Pocket de [C64_MiSTer](https://github.com/MiSTer-devel/C64_MiSTer), el core de
 Commodore 64 del proyecto MiSTer (Sorgelig y colaboradores, basado en el FPGA64 de Peter Wendrich).
 
-> **El soporte para Analogizer está en desarrollo (rama `analogizer`): no está publicado ni probado en
-> hardware.** Las compilaciones RGB y Y/C cumplen timing; la VGA aún no se ha compilado. Las
-> versiones enlazadas en [Instalación](#instalación) son las del core original, sin Analogizer.
-
-> **Estado del core base: versión preliminar, aún sin probar en hardware.** El bitstream se genera y las
-> partes específicas de Pocket se prueban en simulación (ver [Pruebas](#pruebas)). Si algo falla, consulta
-> [Solución de problemas](#solución-de-problemas) y
-> [abre una incidencia](https://github.com/defgenx/openfpga-C64/issues).
+> **El soporte para Analogizer es nuevo.** Probado en hardware: la compilación RGB con teclado y ratón PS/2,
+> arrancando con el cargador Chip32 y cargando discos `.d64`. Y/C, VGA y los mandos SNAC aún no están confirmados.
+> Los paquetes con Analogizer están en la [página de releases de este repositorio](https://github.com/RndMnkIII/openfpga-C64/releases);
+> los enlazados en [Instalación](#instalación) son los del core original, sin Analogizer.
+> Si algo falla, consulta [Solución de problemas](#solución-de-problemas).
 
 ## Características
 
@@ -37,7 +34,7 @@ Commodore 64 del proyecto MiSTer (Sorgelig y colaboradores, basado en el FPGA64 
 
 ## Analogizer
 
-Los paquetes de pre-release están en la [página de releases](https://github.com/RndMnkIII/openfpga-C64/releases); consulta la [instalación](docs/analogizer_install.es.md).
+Los paquetes están en la [página de releases](https://github.com/RndMnkIII/openfpga-C64/releases); consulta la [instalación](docs/analogizer_install.es.md).
 
 El adaptador [Analogizer](https://github.com/RndMnkIII/Analogizer) añade vídeo analógico y puertos SNAC.
 

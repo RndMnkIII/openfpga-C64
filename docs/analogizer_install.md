@@ -1,4 +1,4 @@
-# C64 with Analogizer: installation (pre-release)
+# C64 with Analogizer: installation
 
 **English** | [Español](analogizer_install.es.md)
 
@@ -20,6 +20,6 @@ core and start it again. VGA also offers RGBS and RGsB, not YPbPr.
 
 ## If loading files fails
 
-The Chip32 loader has not been tested on a Pocket with this core. If the core does not start, or programs,
+The Chip32 loader has only been tested with the `rgb_a` bitstream. If the core does not start, or programs,
 disks, tapes or cartridges do not load from the menu, install a `..._<video>-<pads>_no-chip32.zip` package
 over it: it holds a single bitstream and boots the usual way. All of them use the same core name.

@@ -90,7 +90,8 @@ jobs:
             src/fpga/output_files/*.summary
 
   # One package with the six bitstreams and the Chip32 loader, plus one package per
-  # bitstream without the loader. A tag analogizer-v* also publishes a pre-release.
+  # bitstream without the loader. A tag analogizer-v* also publishes a release: a
+  # pre-release if the tag has a suffix (analogizer-v1.2.3-pre.1), else the latest one.
   package:
     needs: build
     runs-on: ubuntu-latest
@@ -114,17 +115,23 @@ jobs:
 
       # The release may already exist (created on the web, which also creates the tag):
       # then the packages are added to it.
-      - name: Publish the pre-release
+      - name: Publish the release
         if: startsWith(github.ref, 'refs/tags/analogizer-v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          version=${GITHUB_REF_NAME#analogizer-}
+          title="C64 with Analogizer $version"
+          case "$version" in
+            *-*) kind=(--prerelease --latest=false); title="$title (pre-release)" ;;
+            *)   kind=(--prerelease=false --latest) ;;
+          esac
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" release-analogizer/*.zip --clobber --repo "$GITHUB_REPOSITORY"
-            gh release edit "$GITHUB_REF_NAME" --prerelease --notes-file docs/analogizer_release_notes.md --repo "$GITHUB_REPOSITORY"
+            gh release edit "$GITHUB_REF_NAME" "${kind[@]}" --title "$title" \
+              --notes-file docs/analogizer_release_notes.md --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$GITHUB_REF_NAME" release-analogizer/*.zip \
-              --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-              --title "C64 with Analogizer ${GITHUB_REF_NAME#analogizer-} (pre-release)" \
+              --repo "$GITHUB_REPOSITORY" --verify-tag "${kind[@]}" --title "$title" \
               --notes-file docs/analogizer_release_notes.md
           fi
