@@ -8,7 +8,7 @@
 // No file, or the Analogizer disabled (bit 5), boots core 0.
 //
 // With Chip32 the program does the whole load: CORE, then LOADF, then HOST.
-// The core's data slots are deferload and are left to APF and the core. Note: on
+// The core's data slots are deferload: LOADF only announces them to the core. Note: on
 // Chip32, LD also updates Z, so nothing may sit between a flag-setting instruction
 // and its conditional jump.
 
@@ -21,6 +21,17 @@ constant rambuf    = 0x1b00
 
 jp error_handler            // 0x0000 error vector
                             // 0x0002 start vector
+// Runs again when the user picks a file (R0 = its slot id), with the registers
+// kept (r13 is 0 only on the first run). Then the FPGA must stay as it is: CORE
+// would wipe the core.
+cmp r13,#1
+jp nz,boot
+queryslot r0
+jp nz,start
+loadf r0                    // a deferload slot: only tells the core the new size
+jp start
+boot:
+ld r13,#1
 ld r12,#0                   // core id
 ld r10,#0                   // 1: analogizer.bin was read
 ld r3,#slot_ana
@@ -87,9 +98,38 @@ ld r1,#msg_nl
 printf r1
 core r12                    // configure the FPGA first: LOADF writes into the running core
 cmp r10,#1
-jp nz,start
+jp nz,slots
 ld r3,#slot_ana             // the core reads the same file at 0xF7000000
 loadf r3
+
+// Under Chip32 the core's table of slot sizes only lists what the program loads.
+// LOADF on a deferload slot fills its entry; the core then reads the file itself.
+slots:
+ld r3,#0
+queryslot r3
+jp nz,slot_0
+loadf r3
+slot_0:
+ld r3,#1
+queryslot r3
+jp nz,slot_1
+loadf r3
+slot_1:
+ld r3,#2
+queryslot r3
+jp nz,slot_2
+loadf r3
+slot_2:
+ld r3,#4
+queryslot r3
+jp nz,slot_3
+loadf r3
+slot_3:
+ld r3,#5
+queryslot r3
+jp nz,slot_4
+loadf r3
+slot_4:
 start:
 ld r0,#host_init
 host r0,r0

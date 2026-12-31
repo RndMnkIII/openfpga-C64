@@ -3,9 +3,9 @@
 # From openfpga-System32.   test_loader.py <loader.bin>
 import struct, sys
 code = open(sys.argv[1],'rb').read()
-def run(files, start=2):
+def run(files, start=2, regs=None):
     m = bytearray(8192); m[:len(code)] = code
-    r=[0]*16; pc=start; z=c=0; stack=[]; log=''; core=None; loads=[]; fh=None; pos=0; host=[]
+    r=list(regs or [0]*16); pc=start; z=c=0; stack=[]; log=''; core=None; loads=[]; fh=None; pos=0; host=[]
     w=lambda a:m[a]|m[a+1]<<8
     for step in range(200000):
         op=w(pc); pc+=2; hi=op>>8; a=(op>>4)&15; b=op&15
@@ -37,11 +37,11 @@ def run(files, start=2):
         elif hi==0x41: log+='%02x'%(r[b]&255)
         elif hi==0x42:
             if b==0 and a==0: pc=stack.pop()
-        elif hi==0x46: return dict(exit=b,log=log,core=core,loads=loads,host=host)
+        elif hi==0x46: return dict(exit=b,log=log,core=core,loads=loads,host=host,regs=r)
         elif hi==0x53:
             s=r[b]; z=int(s in files)
             assert fh is None
-            assert core is not None, 'LOADF before CORE'
+            assert core is not None or (regs and regs[13]), 'LOADF before CORE'
             loads.append(s) if z else None
         elif hi==0x56:
             d,s=b,a; z=int(r[d] in files)
@@ -69,6 +69,18 @@ for cfg in configs:
     res = run(files)
     assert res['exit'] == 0 and res['core'] == expect(cfg) and res['host'] == [0x4002], (cfg, res)
     assert res['loads'] == ([] if cfg is None else [10]), (cfg, res)
+# every file slot in use is announced to the core, after analogizer.bin
+for used in ([2], [0, 1, 2, 4, 5]):
+    res = run({10: struct.pack('<I', 0x2d), **{n: b'' for n in used}})
+    assert res['loads'] == [10] + used and res['host'] == [0x4002], (used, res)
+    res = run({n: b'' for n in used})
+    assert res['loads'] == used and res['core'] == 0, (used, res)
 res = run({10: b'\x01\x02'})            # short file
 assert res['exit'] == 0 and res['core'] == 0, res
-print('OK', len(configs) + 1, 'runs')
+# the user picks a file: the program runs again with the registers kept
+boot = run({10: struct.pack('<I', 0x2d)})
+for slot in (0, 1, 2, 4, 5):
+    regs = list(boot['regs']); regs[0] = slot
+    res = run({10: b'', slot: b''}, regs=regs)
+    assert res['exit'] == 0 and res['core'] is None and res['loads'] == [slot] and res['host'] == [0x4002], (slot, res)
+print('OK', len(configs) + 10, 'runs')
