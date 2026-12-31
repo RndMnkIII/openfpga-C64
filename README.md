@@ -11,6 +11,10 @@ Commodore 64 core (Sorgelig and contributors, built on Peter Wendrich's FPGA64),
 > those linked under [Installing](#installing) are of the original core, without Analogizer support.
 > If something goes wrong, see [Troubleshooting](#troubleshooting).
 
+![Commodore 64 core on an Analogue Pocket with Analogizer, a Sony HR Trinitron monitor, a PS/2 keyboard and a mouse](docs/img/analogizer_setup.jpg)
+
+*Analogue Pocket + Analogizer on a Sony HR Trinitron monitor, with a PS/2 keyboard and mouse.*
+
 ## Features
 
 * C64 and C64C (6581 or 8580 SID, 6569/8565 VIC-II, 6526/8521 CIA), PAL and NTSC

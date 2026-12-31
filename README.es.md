@@ -11,6 +11,10 @@ Commodore 64 del proyecto MiSTer (Sorgelig y colaboradores, basado en el FPGA64 
 > los enlazados en [Instalación](#instalación) son los del core original, sin Analogizer.
 > Si algo falla, consulta [Solución de problemas](#solución-de-problemas).
 
+![Core Commodore 64 en una Analogue Pocket con Analogizer, monitor Sony HR Trinitron, teclado PS/2 y ratón](docs/img/analogizer_setup.jpg)
+
+*Analogue Pocket + Analogizer en un monitor Sony HR Trinitron, con teclado y ratón PS/2.*
+
 ## Características
 
 * C64 y C64C (SID 6581 u 8580, VIC-II 6569/8565, CIA 6526/8521), PAL y NTSC
