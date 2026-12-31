@@ -2,7 +2,7 @@ name: Build and report
 
 on:
   push:
-    branches: [analogizer]
+    branches: [main]
     tags: ['analogizer-v*']
   workflow_dispatch:
 
