@@ -29,7 +29,7 @@ set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../C64_MiS
 ]
 set_global_assignment -name VHDL_FILE [file join $::quartus(qip_path) ../C64_MiSTer/rtl/spram.vhd
 ]
-set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../C64_MiSTer/rtl/cartridge.v
+set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) cartridge.v
 ]
 set_global_assignment -name VERILOG_FILE [file join $::quartus(qip_path) ../C64_MiSTer/rtl/reu.v
 ]

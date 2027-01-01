@@ -24,7 +24,7 @@ VERILOG = \
     openFPGA_Pocket_Analogizer_SNAC.sv vga_out_sw.v clock_divider_fract.v serlatch_gc.v \
     pcengine_gc.v pcengine_game_controller_multitap.v ps2_mouse.sv sega_snac_pad.sv sega_snac_reader.sv) \
   $(SRC)/apf/common.v \
-  $(C64)/sdram.v $(C64)/cartridge.v $(C64)/reu.v $(C64)/mos6526.v $(C64)/c1351.v $(C64)/c1530.sv \
+  $(C64)/sdram.v $(CORE)/cartridge.v $(C64)/reu.v $(C64)/mos6526.v $(C64)/c1351.v $(C64)/c1530.sv \
   $(C64)/tape_subsystem.sv $(C64)/tap_scanner.sv $(C64)/tap_time_map.sv $(C64)/tape_counter.sv \
   $(C64)/rtcF83.sv $(C64)/drv_overlay.sv $(C64)/am29f040.sv \
   $(W)/sid/sid_top.sv $(W)/sid/sid_voice.sv $(W)/sid/sid_tables.sv $(W)/sid/sid_filter.sv \
