@@ -43,6 +43,9 @@ module c64_media (
 	input  wire        dataslot_update,
 	input  wire [15:0] dataslot_update_id,
 	input  wire [31:0] dataslot_update_size,
+	input  wire        dataslot_requestwrite,   // what Chip32's LOADF sends instead of an update
+	input  wire [15:0] dataslot_requestwrite_id,
+	input  wire [31:0] dataslot_requestwrite_size,
 	input  wire        dataslot_allcomplete,
 	output reg   [9:0] datatable_addr,
 	input  wire [31:0] datatable_q,
@@ -151,6 +154,7 @@ always @(posedge clk_74a)
 reg        boot_ready_74;
 reg [31:0] size_74[6];
 reg        dataslot_update_q;            // core_bridge_cmd holds dataslot_update for 2 clocks
+reg        dataslot_requestwrite_q;
 reg  [5:0] upd_t_74;             // toggles when a slot has a new file
 
 reg  [5:0] dt_idx;
@@ -193,6 +197,13 @@ always @(posedge clk_74a) begin
 	if (dataslot_update && !dataslot_update_q && dataslot_update_id < 16'd6) begin
 		size_74[dataslot_update_id[2:0]] <= dataslot_update_size;
 		upd_t_74[dataslot_update_id[2:0]] <= ~upd_t_74[dataslot_update_id[2:0]];
+	end
+	// Under Chip32 a file picked from the menu is announced by LOADF, as a request write
+	dataslot_requestwrite_q <= dataslot_requestwrite;
+	// (what is announced while booting is left to the datatable scan above)
+	if (dataslot_requestwrite && !dataslot_requestwrite_q && boot_ready_74 && dataslot_requestwrite_id < 16'd6) begin
+		size_74[dataslot_requestwrite_id[2:0]] <= dataslot_requestwrite_size;
+		upd_t_74[dataslot_requestwrite_id[2:0]] <= ~upd_t_74[dataslot_requestwrite_id[2:0]];
 	end
 end
 

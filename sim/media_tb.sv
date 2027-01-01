@@ -40,6 +40,9 @@ module media_tb;
 	reg  [15:0] dataslot_update_id = 0;
 	reg  [31:0] dataslot_update_size = 0;
 	reg         dataslot_allcomplete = 0;
+	reg         dataslot_requestwrite = 0;
+	reg  [15:0] dataslot_requestwrite_id = 0;
+	reg  [31:0] dataslot_requestwrite_size = 0;
 	integer     noboot;
 	wire  [9:0] datatable_addr;
 	reg  [31:0] dt_q1, datatable_q;
@@ -88,6 +91,16 @@ module media_tb;
 		end
 	end
 
+	// a pick under Chip32: LOADF sends a request write, no data slot update
+	task automatic pick_loadf(input integer id, input integer size);
+		@(posedge clk_74a);
+		dataslot_requestwrite_id <= id;
+		dataslot_requestwrite_size <= size;
+		dataslot_requestwrite <= 1;
+		repeat (2) @(posedge clk_74a);
+		dataslot_requestwrite <= 0;
+	endtask
+
 	task automatic pick(input integer id, input integer size);
 		@(posedge clk_74a);
 		dataslot_update_id <= id;
@@ -126,6 +139,8 @@ module media_tb;
 		.target_dataslot_slotoffset(t_off), .target_dataslot_bridgeaddr(t_baddr), .target_dataslot_length(t_len),
 		.target_dataslot_done(t_done),
 		.dataslot_update(dataslot_update), .dataslot_update_id(dataslot_update_id), .dataslot_update_size(dataslot_update_size),
+		.dataslot_requestwrite(dataslot_requestwrite), .dataslot_requestwrite_id(dataslot_requestwrite_id),
+		.dataslot_requestwrite_size(dataslot_requestwrite_size),
 		.dataslot_allcomplete(dataslot_allcomplete), .datatable_addr(datatable_addr), .datatable_q(datatable_q),
 		.ioctl_download(ioctl_download), .ioctl_index(ioctl_index), .ioctl_wr(ioctl_wr), .ioctl_addr(ioctl_addr),
 		.ioctl_data(ioctl_data), .ioctl_file_ext(ioctl_file_ext), .ioctl_wait(ioctl_wait),
@@ -342,7 +357,7 @@ module media_tb;
 
 		// ---- d81 on drive 8 ----
 		$readmemh({dir, "/slot2_d81.hex"}, slot2);
-		pick(2, 819200);
+		pick_loadf(2, 819200);     // a second disk, picked while the first is mounted
 		wait_mount(0, 3);
 		sd_req(0, 20, 0);                 // read 256-byte blocks 20, 21
 		$writememh({dir, "/rd81.hex"}, rd81);
